@@ -24,3 +24,7 @@ vendor/
 .env
 .env.local
 .env.*.local
+
+# Markdown files
+*.md
+

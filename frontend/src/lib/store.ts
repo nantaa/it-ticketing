@@ -1,0 +1,76 @@
+import { create } from 'zustand';
+import { User, Notification } from '@/lib/types';
+
+// ─── Auth Store ──────────────────────────────────────────────────────────────
+interface AuthState {
+  user: User | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  login: (user: User, token: string) => void;
+  logout: () => void;
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  token: null,
+  isAuthenticated: false,
+  login: (user, token) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('auth_token', token);
+    }
+    set({ user, token, isAuthenticated: true });
+  },
+  logout: () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('auth_token');
+    }
+    set({ user: null, token: null, isAuthenticated: false });
+  },
+}));
+
+// ─── Notification Store ───────────────────────────────────────────────────────
+interface NotificationState {
+  notifications: Notification[];
+  unreadCount: number;
+  addNotification: (n: Notification) => void;
+  markRead: (id: number) => void;
+  markAllRead: () => void;
+}
+
+export const useNotificationStore = create<NotificationState>((set) => ({
+  notifications: [],
+  unreadCount: 0,
+  addNotification: (n) =>
+    set((state) => ({
+      notifications: [n, ...state.notifications],
+      unreadCount: state.unreadCount + 1,
+    })),
+  markRead: (id) =>
+    set((state) => {
+      const notifications = state.notifications.map((n) =>
+        n.id === id ? { ...n, read_at: new Date().toISOString() } : n
+      );
+      return { notifications, unreadCount: notifications.filter((n) => !n.read_at).length };
+    }),
+  markAllRead: () =>
+    set((state) => ({
+      notifications: state.notifications.map((n) => ({
+        ...n,
+        read_at: n.read_at ?? new Date().toISOString(),
+      })),
+      unreadCount: 0,
+    })),
+}));
+
+// ─── UI Store ─────────────────────────────────────────────────────────────────
+interface UiState {
+  sidebarCollapsed: boolean;
+  toggleSidebar: () => void;
+  setSidebarCollapsed: (v: boolean) => void;
+}
+
+export const useUiStore = create<UiState>((set) => ({
+  sidebarCollapsed: false,
+  toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+  setSidebarCollapsed: (v) => set({ sidebarCollapsed: v }),
+}));
