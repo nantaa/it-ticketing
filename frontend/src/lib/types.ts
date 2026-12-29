@@ -1,5 +1,5 @@
 export type Role = 'user' | 'agent' | 'admin';
-export type ServiceType = 'design' | 'it_support';
+export type ServiceType = 'it' | 'uiux' | 'dkv';
 export type TicketStatus =
   | 'open'
   | 'queued'

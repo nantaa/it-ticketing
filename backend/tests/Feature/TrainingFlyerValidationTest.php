@@ -29,45 +29,45 @@ class TrainingFlyerValidationTest extends TestCase
     private function validBlendedPayload(array $overrides = []): array
     {
         return array_replace_recursive([
-            'service_type'        => 'design',
+            'service_type' => 'design',
             'brief_template_slug' => 'training_special',
-            'answers'             => [
-                'due_date'         => '2027-01-05',
-                'has_client_logo'  => false,
-                'training_type'    => 'Ahli K3 Elevator & Eskalator',
-                'jp'               => 120,
-                'days'             => 12,
-                'method'           => 'Blended',
-                'dates_online'     => ['2027-01-11', '2027-01-12'],
-                'dates_offline'    => ['2027-01-18', '2027-01-19'],
-                'location'         => 'Bekasi, TC Delta',
-                'diploma_level'    => 'D3',
-                'diploma_major'    => 'Teknik',
+            'answers' => [
+                'due_date' => '2027-01-05',
+                'has_client_logo' => false,
+                'training_type' => 'Ahli K3 Elevator & Eskalator',
+                'jp' => 120,
+                'days' => 12,
+                'method' => 'Blended',
+                'dates_online' => ['2027-01-11', '2027-01-12'],
+                'dates_offline' => ['2027-01-18', '2027-01-19'],
+                'location' => 'Bekasi, TC Delta',
+                'diploma_level' => 'D3',
+                'diploma_major' => 'Teknik',
                 'exclude_computer' => true,
-                'exclude_other'    => '',
-                'req_ktp'          => true,
-                'req_photo'        => true,
+                'exclude_other' => '',
+                'req_ktp' => true,
+                'req_photo' => true,
                 'photo_background' => 'Merah',
-                'req_work_letter'  => true,
-                'min_2_years'      => false,
-                'req_statement'    => true,
-                'req_cv'           => true,
-                'req_health'       => true,
-                'safety_shoes'     => true,
-                'safety_helmet'    => true,
-                'phone'            => true,
-                'laptop'           => true,
-                'emodul'           => true,
-                'ebahan_presentasi'=> true,
-                'pin_ahli_k3'      => true,
+                'req_work_letter' => true,
+                'min_2_years' => false,
+                'req_statement' => true,
+                'req_cv' => true,
+                'req_health' => true,
+                'safety_shoes' => true,
+                'safety_helmet' => true,
+                'phone' => true,
+                'laptop' => true,
+                'emodul' => true,
+                'ebahan_presentasi' => true,
+                'pin_ahli_k3' => true,
                 'training_kit_souvenir' => true,
-                'lunch'            => true,
-                'sertifikat'       => true,
-                'skp'              => true,
-                'lisensi'          => true,
-                'esertifikat'      => true,
-                'cp_mode'          => 'Dikosongkan',
-                'extra_info'       => 'Mohon warna biru tua.',
+                'lunch' => true,
+                'sertifikat' => true,
+                'skp' => true,
+                'lisensi' => true,
+                'esertifikat' => true,
+                'cp_mode' => 'Dikosongkan',
+                'extra_info' => 'Mohon warna biru tua.',
             ],
         ], $overrides);
     }
@@ -80,24 +80,24 @@ class TrainingFlyerValidationTest extends TestCase
         $response->assertOk()
             ->assertJsonCount(115)
             ->assertJsonFragment([
-                'name'               => 'Ahli K3 Elevator & Eskalator',
+                'name' => 'Ahli K3 Elevator & Eskalator',
                 'certification_body' => 'KEMNAKER',
-                'jp'                 => 120,
-                'days'               => 12,
-                'default_method'     => 'Classical',
+                'jp' => 120,
+                'days' => 12,
+                'default_method' => 'Classical',
             ])
             ->assertJsonFragment([
-                'name'               => 'Ahli K3 Umum',
+                'name' => 'Ahli K3 Umum',
                 'certification_body' => 'KEMNAKER',
-                'jp'                 => 120,
-                'days'               => 12,
+                'jp' => 120,
+                'days' => 12,
             ])
             ->assertJsonFragment([
-                'name'               => 'Fire Safety Manager (FSM)',
+                'name' => 'Fire Safety Manager (FSM)',
                 'certification_body' => 'BNSP',
-                'jp'                 => 30,
-                'days'               => 3,
-                'default_method'     => 'Online',
+                'jp' => 30,
+                'days' => 3,
+                'default_method' => 'Online',
             ]);
     }
 
@@ -128,7 +128,7 @@ class TrainingFlyerValidationTest extends TestCase
     {
         $payload = $this->validBlendedPayload([
             'answers' => [
-                'dates_online'  => ['2027-01-11', '2027-01-12'],
+                'dates_online' => ['2027-01-11', '2027-01-12'],
                 'dates_offline' => ['2027-01-12', '2027-01-18'],
             ],
         ]);
@@ -143,10 +143,10 @@ class TrainingFlyerValidationTest extends TestCase
     {
         $payload = $this->validBlendedPayload([
             'answers' => [
-                'method'   => 'Online',
-                'dates'    => ['2027-02-01', '2027-02-02'],
+                'method' => 'Online',
+                'dates' => ['2027-02-01', '2027-02-02'],
                 'location' => 'Should Be Omitted',
-                'lunch'    => true,
+                'lunch' => true,
             ],
         ]);
         unset($payload['answers']['dates_online'], $payload['answers']['dates_offline']);
@@ -167,8 +167,8 @@ class TrainingFlyerValidationTest extends TestCase
         $payload = $this->validBlendedPayload([
             'answers' => [
                 'training_type' => 'Lainnya',
-                'jp'            => null,
-                'days'          => null,
+                'jp' => null,
+                'days' => null,
             ],
         ]);
 
@@ -222,10 +222,10 @@ class TrainingFlyerValidationTest extends TestCase
     {
         $payload = $this->validBlendedPayload([
             'answers' => [
-                'req_photo'        => false,
+                'req_photo' => false,
                 'photo_background' => 'Biru',
-                'req_work_letter'  => false,
-                'min_2_years'      => true,
+                'req_work_letter' => false,
+                'min_2_years' => true,
             ],
         ]);
 

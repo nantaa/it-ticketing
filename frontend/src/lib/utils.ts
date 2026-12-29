@@ -2,7 +2,10 @@ import { TicketStatus, TicketPriority } from './types';
 
 export const STATUS_CONFIG: Record<TicketStatus, { label: string; color: string; bg: string; dot: string }> = {
   open: { label: 'Open', color: 'text-sky-400', bg: 'bg-sky-400/10 border border-sky-400/20', dot: 'bg-sky-400' },
+  queued: { label: 'Queued', color: 'text-indigo-400', bg: 'bg-indigo-400/10 border border-indigo-400/20', dot: 'bg-indigo-400' },
   in_progress: { label: 'In Progress', color: 'text-amber-400', bg: 'bg-amber-400/10 border border-amber-400/20', dot: 'bg-amber-400' },
+  waiting_info: { label: 'Waiting Info', color: 'text-purple-400', bg: 'bg-purple-400/10 border border-purple-400/20', dot: 'bg-purple-400' },
+  in_review: { label: 'In Review', color: 'text-cyan-400', bg: 'bg-cyan-400/10 border border-cyan-400/20', dot: 'bg-cyan-400' },
   resolved: { label: 'Resolved', color: 'text-emerald-400', bg: 'bg-emerald-400/10 border border-emerald-400/20', dot: 'bg-emerald-400' },
   closed: { label: 'Closed', color: 'text-slate-400', bg: 'bg-slate-400/10 border border-slate-400/20', dot: 'bg-slate-400' },
 };

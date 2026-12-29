@@ -148,12 +148,12 @@ class TrainingCourseSeeder extends Seeder
                 ['name' => $course['name']],
                 [
                     'certification_body' => $course['certification_body'],
-                    'category_group'     => $course['category_group'],
-                    'jp'                 => $course['jp'],
-                    'days'               => $course['days'],
-                    'default_method'     => $course['default_method'],
-                    'is_active'          => true,
-                    'sort_order'         => $index + 1,
+                    'category_group' => $course['category_group'],
+                    'jp' => $course['jp'],
+                    'days' => $course['days'],
+                    'default_method' => $course['default_method'],
+                    'is_active' => true,
+                    'sort_order' => $index + 1,
                 ]
             );
         }
