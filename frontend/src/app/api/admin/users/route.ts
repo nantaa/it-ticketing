@@ -15,13 +15,15 @@ const createUserSchema = z.object({
   phone: z.string().max(30).nullable().optional(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized.' }, { status: 401 });
   if (user.role === 'user') return NextResponse.json({ message: 'Forbidden.' }, { status: 403 });
 
+  const url = new URL(request.url);
+  const roleFilter = url.searchParams.get('role');
   const db = getDb();
-  const rows = await db
+  const baseQuery = db
     .select({
       id: users.id,
       name: users.name,
@@ -35,8 +37,12 @@ export async function GET() {
       updated_at: users.updatedAt,
     })
     .from(users)
-    .leftJoin(departments, eq(users.departmentId, departments.id))
-    .orderBy(asc(users.name));
+    .leftJoin(departments, eq(users.departmentId, departments.id));
+
+  const rows =
+    roleFilter === 'user' || roleFilter === 'agent' || roleFilter === 'admin'
+      ? await baseQuery.where(eq(users.role, roleFilter)).orderBy(asc(users.name))
+      : await baseQuery.orderBy(asc(users.name));
 
   return NextResponse.json({ data: rows });
 }
