@@ -8,8 +8,11 @@ class TrainingCourse extends Model
 {
     protected $fillable = [
         'name',
+        'certification_body',
+        'category_group',
         'jp',
         'days',
+        'default_method',
         'is_active',
         'sort_order',
     ];

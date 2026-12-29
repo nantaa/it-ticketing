@@ -78,8 +78,27 @@ class TrainingFlyerValidationTest extends TestCase
             ->getJson('/api/training-courses');
 
         $response->assertOk()
-            ->assertJsonFragment(['name' => 'Ahli K3 Elevator & Eskalator', 'jp' => 120, 'days' => 12])
-            ->assertJsonFragment(['name' => 'Ahli K3 Umum', 'jp' => 120, 'days' => 12]);
+            ->assertJsonCount(115)
+            ->assertJsonFragment([
+                'name'               => 'Ahli K3 Elevator & Eskalator',
+                'certification_body' => 'KEMNAKER',
+                'jp'                 => 120,
+                'days'               => 12,
+                'default_method'     => 'Classical',
+            ])
+            ->assertJsonFragment([
+                'name'               => 'Ahli K3 Umum',
+                'certification_body' => 'KEMNAKER',
+                'jp'                 => 120,
+                'days'               => 12,
+            ])
+            ->assertJsonFragment([
+                'name'               => 'Fire Safety Manager (FSM)',
+                'certification_body' => 'BNSP',
+                'jp'                 => 30,
+                'days'               => 3,
+                'default_method'     => 'Online',
+            ]);
     }
 
     public function test_creates_flyer_ticket_with_exact_title_and_json_structure(): void

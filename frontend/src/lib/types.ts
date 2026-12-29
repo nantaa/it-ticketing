@@ -49,8 +49,11 @@ export interface Category {
 export interface TrainingCourse {
   id: number;
   name: string;
+  certification_body: 'KEMNAKER' | 'BNSP' | string;
+  category_group?: string;
   jp: number;
   days: number;
+  default_method: 'Classical' | 'Online' | 'Blended' | string;
   is_active: boolean;
   sort_order: number;
   created_at: string;
