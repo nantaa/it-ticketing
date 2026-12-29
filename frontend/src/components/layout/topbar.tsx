@@ -1,73 +1,64 @@
 'use client';
-import { Search, Menu, LogOut } from 'lucide-react';
-import { NotificationBell } from '@/components/ui/notification-bell';
+
+import { Menu, LogOut } from 'lucide-react';
 import { useAuthStore, useUiStore } from '@/lib/store';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 
 const PAGE_TITLES: Record<string, string> = {
-  '/dashboard': 'Dashboard',
-  '/dashboard/tickets': 'Daftar Tiket',
-  '/dashboard/tickets/new': 'Tiket Baru',
-  '/admin/users': 'Manajemen Pengguna',
-  '/admin/roles': 'Peran & Hak Akses',
-  '/admin/categories': 'Kategori Layanan',
+  '/dashboard': 'Ringkasan',
+  '/dashboard/tickets': 'Daftar tiket',
+  '/dashboard/tickets/new': 'Tiket baru',
+  '/admin/users': 'Manajemen pengguna',
+  '/admin/roles': 'Peran & hak akses',
+  '/admin/categories': 'Kategori layanan',
   '/admin/sla': 'Aturan SLA',
-  '/admin/reports': 'Laporan & Ringkasan',
-  '/portal': 'Tiket Saya',
-  '/portal/tickets/new': 'Ajukan Permintaan',
+  '/admin/reports': 'Laporan & ringkasan',
 };
 
 export function Topbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { toggleSidebar } = useUiStore();
-  const { user, logout } = useAuthStore();
+  const { logout } = useAuthStore();
 
-  const title = PAGE_TITLES[pathname] ?? (pathname.includes('/tickets/') ? 'Detail Tiket' : 'Delta Ticketing');
+  const title =
+    PAGE_TITLES[pathname] ??
+    (pathname.includes('/tickets/') ? 'Detail tiket' : 'Delta Ticketing');
 
   const handleLogout = async () => {
-    try { await api.auth.logout(); } catch { /* ignore — still clear local state */ }
+    try {
+      await api.auth.logout();
+    } catch {
+      /* ignore */
+    }
     logout();
     router.push('/login');
   };
 
   return (
-    <header className="h-14 flex items-center justify-between px-6 border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-30">
-      {/* Left */}
-      <div className="flex items-center gap-4">
+    <header className="h-14 flex items-center justify-between px-6 border-b border-[#DCE1E7] bg-white sticky top-0 z-30">
+      <div className="flex items-center gap-3">
         <button
+          type="button"
           onClick={toggleSidebar}
-          className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors lg:hidden"
+          aria-label="Toggle menu"
+          className="p-1.5 rounded-md hover:bg-[#EFF2F5] transition-colors lg:hidden"
         >
-          <Menu className="w-5 h-5 text-slate-600" />
+          <Menu className="w-5 h-5 text-[#4B5563]" />
         </button>
-        <h1 className="text-sm font-semibold text-slate-900">{title}</h1>
+        <h1 className="text-sm font-semibold text-[#111827]">{title}</h1>
       </div>
 
-      {/* Right */}
-      <div className="flex items-center gap-2">
-        <div className="relative hidden md:flex items-center">
-          <Search className="absolute left-3 w-4 h-4 text-slate-400" />
-          <input
-            id="topbar-search"
-            type="text"
-            placeholder="Cari tiket..."
-            className="h-8 pl-9 pr-4 text-xs bg-slate-100 border border-slate-200 rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 w-52 transition-all focus:w-64"
-          />
-        </div>
-
-        <NotificationBell />
-
-        <button
-          id="logout-btn"
-          onClick={handleLogout}
-          className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-500 hover:text-red-600"
-          title="Keluar"
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
-      </div>
+      <button
+        id="logout-btn"
+        type="button"
+        onClick={handleLogout}
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-[#4B5563] hover:text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
+      >
+        <LogOut className="w-3.5 h-3.5" />
+        <span>Keluar</span>
+      </button>
     </header>
   );
 }

@@ -5,13 +5,12 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthGuard } from '@/components/layout/auth-guard';
 import { useAuthStore } from '@/lib/store';
 import { formatDate } from '@/lib/utils';
-import { Plus, Search, Shield, UserCheck, User as UserIcon, Loader2, X, Trash2 } from 'lucide-react';
+import { Plus, Search, Loader2, X, Trash2 } from 'lucide-react';
 
 interface AdminUserRow {
   id: number;
   name: string;
   email: string;
-  phone: string | null;
   role: 'user' | 'agent' | 'admin';
   department_id: number | null;
   department_name: string | null;
@@ -25,10 +24,10 @@ interface DepartmentOption {
   default_priority: string;
 }
 
-const ROLE_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  admin: { label: 'Admin', color: 'text-red-400', bg: 'bg-red-400/10 border border-red-400/20' },
-  agent: { label: 'Agent', color: 'text-amber-400', bg: 'bg-amber-400/10 border border-amber-400/20' },
-  user: { label: 'User', color: 'text-sky-400', bg: 'bg-sky-400/10 border border-sky-400/20' },
+const ROLE_LABEL: Record<string, string> = {
+  admin: 'Admin',
+  agent: 'Agent',
+  user: 'User',
 };
 
 export default function AdminUsersPage() {
@@ -39,7 +38,6 @@ export default function AdminUsersPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
 
-  // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AdminUserRow | null>(null);
   const [form, setForm] = useState({
@@ -60,13 +58,13 @@ export default function AdminUsersPage() {
         fetch('/api/admin/users', { credentials: 'include' }),
         fetch('/api/admin/departments', { credentials: 'include' }),
       ]);
-      if (!uRes.ok) throw new Error('Failed to load users.');
+      if (!uRes.ok) throw new Error('Gagal memuat daftar pengguna.');
       const uData = await uRes.json();
       const dData = dRes.ok ? await dRes.json() : { data: [] };
       setUsers(uData.data ?? []);
       setDepartments(dData.data ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load users.');
+      setError(e instanceof Error ? e.message : 'Gagal memuat daftar pengguna.');
     } finally {
       setLoading(false);
     }
@@ -78,7 +76,13 @@ export default function AdminUsersPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ name: '', email: '', password: '', role: 'user', department_id: departments[0]?.id ? String(departments[0].id) : '' });
+    setForm({
+      name: '',
+      email: '',
+      password: '',
+      role: 'user',
+      department_id: departments[0]?.id ? String(departments[0].id) : '',
+    });
     setError('');
     setModalOpen(true);
   };
@@ -110,9 +114,8 @@ export default function AdminUsersPage() {
       if (form.password) payload.password = form.password;
 
       const url = editing ? `/api/admin/users/${editing.id}` : '/api/admin/users';
-      const method = editing ? 'PUT' : 'POST';
       const res = await fetch(url, {
-        method,
+        method: editing ? 'PUT' : 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -122,7 +125,7 @@ export default function AdminUsersPage() {
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save user.');
+      setError(err instanceof Error ? err.message : 'Gagal menyimpan pengguna.');
     } finally {
       setSaving(false);
     }
@@ -130,7 +133,7 @@ export default function AdminUsersPage() {
 
   const handleDelete = async (u: AdminUserRow) => {
     if (u.id === currentUser?.id) return;
-    if (!window.confirm(`Delete user "${u.name}" (${u.email})? This cannot be undone.`)) return;
+    if (!window.confirm(`Hapus pengguna "${u.name}" (${u.email})?`)) return;
     setDeletingId(u.id);
     setError('');
     try {
@@ -142,7 +145,7 @@ export default function AdminUsersPage() {
       if (!res.ok) throw new Error(body.message ?? `HTTP ${res.status}`);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete user.');
+      setError(err instanceof Error ? err.message : 'Gagal menghapus pengguna.');
     } finally {
       setDeletingId(null);
     }
@@ -154,153 +157,142 @@ export default function AdminUsersPage() {
       u.email.toLowerCase().includes(search.toLowerCase())
   );
 
+  const inputClass =
+    'w-full h-10 px-3 bg-white border border-[#DCE1E7] rounded-md text-sm text-[#111827] focus:outline-none focus:border-[#0F3D6E] focus:ring-2 focus:ring-[#0F3D6E]/10';
+
   return (
     <AuthGuard requiredRole="admin">
       <DashboardLayout>
-        <div className="space-y-5 slide-in">
-          <div className="flex items-center justify-between">
+        <div className="space-y-6 slide-in">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-[#DCE1E7]">
             <div>
-              <h2 className="text-xl font-bold text-white">User Management</h2>
-              <p className="text-sm text-slate-500 mt-0.5">{filtered.length} users (live Neon DB)</p>
+              <h2 className="text-2xl font-bold tracking-tight text-[#111827]">Manajemen pengguna</h2>
+              <p className="text-sm text-[#4B5563] mt-1 tabular">{filtered.length} pengguna terdaftar.</p>
             </div>
             <button
               id="add-user-btn"
               onClick={openCreate}
-              className="flex items-center gap-2 px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white text-sm font-medium rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 h-9 px-4 bg-[#0F3D6E] hover:bg-[#0B2E54] text-white text-sm font-semibold rounded-md transition-colors"
             >
-              <Plus className="w-4 h-4" />
-              Add User
+              <Plus className="w-4 h-4" /> Tambah pengguna
             </button>
           </div>
 
           {error && (
-            <div className="px-3 py-2.5 bg-red-500/10 border border-red-500/20 rounded-lg text-sm text-red-400">
+            <div className="px-3.5 py-2.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-md text-sm text-[#B91C1C]">
               {error}
             </div>
           )}
 
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <div className="relative max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" />
             <input
               id="user-search"
               type="text"
-              placeholder="Search users..."
+              placeholder="Cari nama atau email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-10 pl-9 pr-4 bg-white/5 border border-white/10 rounded-lg text-sm text-slate-300 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-sky-500/50 max-w-sm"
+              className={`${inputClass} pl-9`}
             />
           </div>
 
-          <div className="bg-[#13181f] border border-white/[0.07] rounded-xl overflow-hidden">
+          <div className="bg-white border border-[#DCE1E7] rounded-lg overflow-hidden">
             {loading ? (
-              <div className="flex items-center justify-center py-14 text-slate-500 text-sm">
-                <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading users...
+              <div className="flex items-center justify-center py-14 text-[#6B7280] text-sm">
+                <Loader2 className="w-4 h-4 animate-spin mr-2" /> Memuat pengguna...
               </div>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-white/[0.07]">
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">User</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Department</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Role</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Joined</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((u) => {
-                    const roleCfg = ROLE_CONFIG[u.role] ?? ROLE_CONFIG.user;
-                    const isSelf = u.id === currentUser?.id;
-                    return (
-                      <tr key={u.id} className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors">
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
-                              {u.name.charAt(0)}
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-[#F6F7F9] border-b border-[#DCE1E7]">
+                    <tr>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Pengguna</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden md:table-cell">Departemen</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Peran</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden lg:table-cell">Bergabung</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFF2F5]">
+                    {filtered.map((u) => {
+                      const isSelf = u.id === currentUser?.id;
+                      return (
+                        <tr key={u.id} className="hover:bg-[#F6F7F9] transition-colors">
+                          <td className="px-4 py-3.5">
+                            <p className="font-semibold text-[#111827]">{u.name} {isSelf && <span className="text-xs font-normal text-[#0F3D6E]">(Anda)</span>}</p>
+                            <p className="text-xs text-[#6B7280]">{u.email}</p>
+                          </td>
+                          <td className="px-4 py-3.5 text-xs text-[#374151] hidden md:table-cell">
+                            {u.department_name ?? '-'}
+                            {u.department_default_priority === 'critical' && (
+                              <span className="ml-1.5 text-[#B91C1C] font-semibold">(Utama)</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 text-xs font-medium text-[#374151]">
+                            {ROLE_LABEL[u.role] ?? u.role}
+                          </td>
+                          <td className="px-4 py-3.5 text-xs text-[#6B7280] hidden lg:table-cell tabular">
+                            {formatDate(u.created_at)}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-3 text-xs">
+                              <button onClick={() => openEdit(u)} className="text-[#0F3D6E] font-medium hover:underline">
+                                Ubah
+                              </button>
+                              <button
+                                disabled={isSelf || deletingId === u.id}
+                                onClick={() => handleDelete(u)}
+                                className="text-[#B91C1C] font-medium hover:underline disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                              >
+                                {deletingId === u.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                                Hapus
+                              </button>
                             </div>
-                            <div>
-                              <p className="font-medium text-white text-sm">{u.name} {isSelf && <span className="text-[10px] text-sky-400">(you)</span>}</p>
-                              <p className="text-xs text-slate-500">{u.email}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 hidden md:table-cell">
-                          <span className="text-xs text-slate-300">{u.department_name ?? '-'}</span>
-                          {u.department_default_priority === 'critical' && (
-                            <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/20">Critical</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${roleCfg.bg} ${roleCfg.color}`}>
-                            {u.role === 'admin' && <Shield className="w-2.5 h-2.5" />}
-                            {u.role === 'agent' && <UserCheck className="w-2.5 h-2.5" />}
-                            {u.role === 'user' && <UserIcon className="w-2.5 h-2.5" />}
-                            {roleCfg.label}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 hidden lg:table-cell">
-                          <span className="text-xs text-slate-500">{formatDate(u.created_at)}</span>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-3">
-                            <button onClick={() => openEdit(u)} className="text-xs text-sky-400 hover:text-sky-300 transition-colors">
-                              Edit
-                            </button>
-                            <button
-                              disabled={isSelf || deletingId === u.id}
-                              onClick={() => handleDelete(u)}
-                              className="text-xs text-red-400 hover:text-red-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1"
-                              title={isSelf ? 'Cannot delete your own account' : 'Delete user'}
-                            >
-                              {deletingId === u.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                              Remove
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>
 
-        {/* Add/Edit User Modal */}
         {modalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-            <form onSubmit={handleSave} className="w-full max-w-md bg-[#13181f] border border-white/10 rounded-2xl p-6 space-y-4">
+          <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+            <form onSubmit={handleSave} className="w-full max-w-md bg-white border border-[#DCE1E7] rounded-lg p-6 space-y-4 shadow-xl">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-white">{editing ? 'Edit User' : 'Add User'}</h3>
-                <button type="button" onClick={() => setModalOpen(false)} className="text-slate-500 hover:text-white">
+                <h3 className="text-base font-semibold text-[#111827]">{editing ? 'Ubah pengguna' : 'Tambah pengguna'}</h3>
+                <button type="button" onClick={() => setModalOpen(false)} className="text-[#6B7280] hover:text-[#111827]">
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Full Name *</label>
-                <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white" />
+                <label className="block text-xs text-[#4B5563] mb-1">Nama lengkap *</label>
+                <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} />
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Email *</label>
-                <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white" />
+                <label className="block text-xs text-[#4B5563] mb-1">Email *</label>
+                <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">{editing ? 'New Password (optional)' : 'Password * (min 6 chars)'}</label>
-                <input required={!editing} minLength={6} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white" />
+                <label className="block text-xs text-[#4B5563] mb-1">{editing ? 'Kata sandi baru (opsional)' : 'Kata sandi * (min 6 karakter)'}</label>
+                <input required={!editing} minLength={6} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputClass} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Role</label>
-                  <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as 'user' | 'agent' | 'admin' })} className="w-full h-10 px-3 bg-[#1a2029] border border-white/10 rounded-lg text-sm text-white">
+                  <label className="block text-xs text-[#4B5563] mb-1">Peran</label>
+                  <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as 'user' | 'agent' | 'admin' })} className={inputClass}>
                     <option value="user">User</option>
                     <option value="agent">Agent</option>
                     <option value="admin">Admin</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Department</label>
-                  <select value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} className="w-full h-10 px-3 bg-[#1a2029] border border-white/10 rounded-lg text-sm text-white">
-                    <option value="">None</option>
+                  <label className="block text-xs text-[#4B5563] mb-1">Departemen</label>
+                  <select value={form.department_id} onChange={(e) => setForm({ ...form, department_id: e.target.value })} className={inputClass}>
+                    <option value="">Tidak ada</option>
                     {departments.map((d) => (
                       <option key={d.id} value={d.id}>{d.name} ({d.default_priority})</option>
                     ))}
@@ -308,9 +300,9 @@ export default function AdminUsersPage() {
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-lg bg-white/5 text-sm text-slate-300">Cancel</button>
-                <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-sm font-semibold text-white disabled:opacity-60">
-                  {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create User'}
+                <button type="button" onClick={() => setModalOpen(false)} className="h-9 px-4 rounded-md border border-[#DCE1E7] bg-white text-sm text-[#374151] hover:bg-[#F6F7F9]">Batal</button>
+                <button type="submit" disabled={saving} className="h-9 px-4 rounded-md bg-[#0F3D6E] hover:bg-[#0B2E54] text-sm font-semibold text-white disabled:opacity-60">
+                  {saving ? 'Menyimpan...' : editing ? 'Simpan' : 'Buat pengguna'}
                 </button>
               </div>
             </form>
