@@ -1,6 +1,8 @@
 'use client';
 
 import { Menu, LogOut } from 'lucide-react';
+import { NotificationBell } from '@/components/ui/notification-bell';
+import { TextSizeToggle } from '@/components/ui/text-size-toggle';
 import { useAuthStore, useUiStore } from '@/lib/store';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -9,6 +11,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Ringkasan',
   '/dashboard/tickets': 'Daftar tiket',
   '/dashboard/tickets/new': 'Tiket baru',
+  '/dashboard/notifications': 'Pengingat & Notifikasi',
   '/admin/users': 'Manajemen pengguna',
   '/admin/roles': 'Peran & hak akses',
   '/admin/categories': 'Kategori layanan',
@@ -37,28 +40,32 @@ export function Topbar() {
   };
 
   return (
-    <header className="h-14 flex items-center justify-between px-6 border-b border-[#DCE1E7] bg-white sticky top-0 z-30">
-      <div className="flex items-center gap-3">
+    <header className="h-14 flex items-center justify-between px-4 sm:px-6 border-b border-[#DCE1E7] bg-white sticky top-0 z-30">
+      <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={toggleMobileMenu}
           aria-label="Buka menu"
-          className="p-1.5 rounded-md hover:bg-[#EFF2F5] transition-colors lg:hidden"
+          className="p-2 -ml-1 rounded-md hover:bg-[#EFF2F5] transition-colors lg:hidden"
         >
           <Menu className="w-5 h-5 text-[#4B5563]" />
         </button>
-        <h1 className="text-sm font-semibold text-[#111827]">{title}</h1>
+        <h1 className="text-sm font-semibold text-[#111827] truncate">{title}</h1>
       </div>
 
-      <button
-        id="logout-btn"
-        type="button"
-        onClick={handleLogout}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-[#4B5563] hover:text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
-      >
-        <LogOut className="w-3.5 h-3.5" />
-        <span>Keluar</span>
-      </button>
+      <div className="flex items-center gap-2 flex-shrink-0">
+        <TextSizeToggle />
+        <NotificationBell />
+        <button
+          id="logout-btn"
+          type="button"
+          onClick={handleLogout}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-[#4B5563] hover:text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Keluar</span>
+        </button>
+      </div>
     </header>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { PortalShell } from '@/components/layout/portal-shell';
+import { DeltaHeroOrnament, ServiceSpotIllustration } from '@/components/ui/ornaments';
 import { useAuthStore } from '@/lib/store';
 import {
   TrainingFlyerBriefForm,
@@ -35,10 +36,10 @@ const PRIORITY_TEXT: Record<TicketPriority, string> = {
   low: 'Rendah',
 };
 
-const TEAMS: Array<{ key: ServiceType; label: string }> = [
-  { key: 'it', label: 'IT Support' },
-  { key: 'uiux', label: 'UI / UX' },
-  { key: 'dkv', label: 'DKV (Design)' },
+const TEAMS: Array<{ key: ServiceType; label: string; desc: string }> = [
+  { key: 'it', label: 'IT Support', desc: 'Laptop, printer, Wi-Fi, email & aplikasi' },
+  { key: 'uiux', label: 'UI / UX', desc: 'Tampilan web, formulir & dashboard' },
+  { key: 'dkv', label: 'Desain (DKV)', desc: 'Flyer pelatihan K3, Zoom BG & banner' },
 ];
 
 export default function PortalNewTicketPage() {
@@ -223,61 +224,82 @@ export default function PortalNewTicketPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Heading */}
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 pb-4 border-b border-[#DCE1E7]">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-[#111827]">Ajukan permintaan layanan</h1>
-                <p className="text-sm text-[#4B5563] mt-1">
-                  Prioritas otomatis dari departemen Anda: <strong className="text-[#111827]">{session?.departmentName ?? '-'} ({PRIORITY_TEXT[effectivePriority]})</strong>.
+            {/* Friendly Navy Header Band with Bespoke Ornament */}
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B2E54] via-[#0F3D6E] to-[#1A5A9E] text-white p-6 shadow-sm">
+              <DeltaHeroOrnament className="hidden sm:block absolute right-0 top-0 h-full w-auto opacity-90" />
+              <div className="relative z-10 max-w-xl">
+                <p className="text-xs font-medium text-[#93C5FD]">
+                  Prioritas otomatis: {session?.departmentName ?? '-'} ({PRIORITY_TEXT[effectivePriority]})
+                </p>
+                <h1 className="text-2xl font-bold tracking-tight mt-1">
+                  Ada yang bisa kami bantu hari ini?
+                </h1>
+                <p className="text-sm text-white/80 mt-1">
+                  Pilih salah satu layanan di bawah ini. Kami akan memandu langkah demi langkah.
                 </p>
               </div>
             </div>
 
-            {/* Segmented Team Tabs (no button walls!) */}
-            <div className="flex border-b border-[#DCE1E7] gap-6 overflow-x-auto" role="tablist" aria-label="Pilih tim tujuan">
-              {TEAMS.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedTeam === key}
-                  onClick={() => {
-                    setSelectedTeam(key);
-                    setCategoryId('');
-                    setError('');
-                  }}
-                  className={`pb-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-                    selectedTeam === key
-                      ? 'border-[#0F3D6E] text-[#0F3D6E] font-semibold'
-                      : 'border-transparent text-[#6B7280] hover:text-[#111827]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+            {/* Big Friendly Service Cards */}
+            <div className="grid sm:grid-cols-3 gap-3.5" role="radiogroup" aria-label="Pilih tim tujuan">
+              {TEAMS.map(({ key, label, desc }) => {
+                const active = selectedTeam === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => {
+                      setSelectedTeam(key);
+                      setCategoryId('');
+                      setError('');
+                    }}
+                    className={`text-left rounded-xl p-4 flex items-center gap-3.5 transition-all ${
+                      active
+                        ? 'bg-white ring-2 ring-[#0F3D6E] shadow-md'
+                        : 'bg-white/90 hover:bg-white ring-1 ring-black/5 hover:ring-[#0F3D6E]/30 shadow-sm'
+                    }`}
+                  >
+                    <ServiceSpotIllustration service={key} />
+                    <div className="min-w-0">
+                      <p className={`text-base font-bold ${active ? 'text-[#0F3D6E]' : 'text-[#111827]'}`}>
+                        {label}
+                      </p>
+                      <p className="text-xs text-[#6B7280] leading-snug mt-0.5">{desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             {/* DKV Brief Type selector */}
             {selectedTeam === 'dkv' && (
-              <div className="flex flex-wrap gap-6 text-sm" role="radiogroup" aria-label="Jenis brief DKV">
+              <div className="grid sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Jenis brief DKV">
                 {[
-                  { key: 'training_special' as const, label: 'Flyer pelatihan K3' },
-                  { key: 'zoom_background' as const, label: 'Custom Zoom background' },
-                  { key: 'banner' as const, label: 'Banner (standar / custom)' },
-                ].map((tpl) => (
-                  <label key={tpl.key} className="inline-flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="dkv_brief_type"
-                      className="accent-[#0F3D6E]"
-                      checked={dkvBrief === tpl.key}
-                      onChange={() => setDkvBrief(tpl.key)}
-                    />
-                    <span className={dkvBrief === tpl.key ? 'text-[#111827] font-semibold' : 'text-[#4B5563]'}>
-                      {tpl.label}
-                    </span>
-                  </label>
-                ))}
+                  { key: 'training_special' as const, label: 'Flyer pelatihan K3', hint: 'Jadwal & brief lengkap' },
+                  { key: 'zoom_background' as const, label: 'Background Zoom', hint: 'Ukuran standar 16:9' },
+                  { key: 'banner' as const, label: 'Banner', hint: 'Standar atau ukuran khusus' },
+                ].map((tpl) => {
+                  const active = dkvBrief === tpl.key;
+                  return (
+                    <button
+                      key={tpl.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setDkvBrief(tpl.key)}
+                      className={`text-left px-4 py-3 rounded-lg transition-all ${
+                        active
+                          ? 'bg-[#EAF1F8] text-[#0F3D6E] ring-1 ring-[#0F3D6E]/40'
+                          : 'bg-white text-[#374151] hover:bg-[#F8FAFC] ring-1 ring-[#DCE1E7]'
+                      }`}
+                    >
+                      <p className="text-sm font-semibold">{tpl.label}</p>
+                      <p className="text-xs text-[#6B7280] mt-0.5">{tpl.hint}</p>
+                    </button>
+                  );
+                })}
               </div>
             )}
 

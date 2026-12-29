@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
 import { DeltaLogo } from '@/components/ui/delta-logo';
+import { LoginBrandOrnament } from '@/components/ui/ornaments';
+import { TextSizeToggle } from '@/components/ui/text-size-toggle';
 import { useAuthStore } from '@/lib/store';
 import { api } from '@/lib/api';
 import { User } from '@/lib/types';
@@ -40,14 +42,7 @@ export default function LoginPage() {
     <div className="min-h-screen grid lg:grid-cols-12 bg-[#F4F7FB]">
       {/* Left Open Editorial Brand Canvas */}
       <div className="hidden lg:flex lg:col-span-6 flex-col justify-between p-12 xl:p-16 text-white relative overflow-hidden bg-gradient-to-br from-[#08223E] via-[#0F3D6E] to-[#1A5A9E]">
-        <div
-          aria-hidden="true"
-          className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#3B82F6]/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-[#0EA5E9]/15 blur-3xl"
-        />
+        <LoginBrandOrnament />
 
         <div className="relative z-10">
           <DeltaLogo inverted />
@@ -90,7 +85,10 @@ export default function LoginPage() {
       </div>
 
       {/* Right Open Form Column (no outer box) */}
-      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12">
+      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 relative">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+          <TextSizeToggle />
+        </div>
         <div className="w-full max-w-[380px] space-y-8">
           <div className="lg:hidden">
             <DeltaLogo />

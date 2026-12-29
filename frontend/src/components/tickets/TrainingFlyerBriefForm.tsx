@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Loader2, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Loader2, Plus, Trash2 } from 'lucide-react';
 import { MultiDateCalendar } from '@/components/ui/multi-date-calendar';
+import { WizardProgress } from '@/components/tickets/WizardProgress';
 import {
   formatMonthLabel,
   nextMonthKey,
@@ -117,6 +118,7 @@ export function TrainingFlyerBriefForm({
 
   // Flow
   const [reviewing, setReviewing] = useState(false);
+  const [showCustomDetails, setShowCustomDetails] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
@@ -303,11 +305,12 @@ export function TrainingFlyerBriefForm({
 
   const trainingDisplay = trainingType === 'Lainnya' ? trainingCustom : trainingType;
   const inputClass =
-    'w-full h-10 px-3 bg-white border border-[#DCE1E7] rounded-md text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F3D6E] focus:ring-2 focus:ring-[#0F3D6E]/10 transition-colors';
+    'w-full h-11 px-3.5 bg-white border border-[#DCE1E7] rounded-lg text-base text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F3D6E] focus:ring-2 focus:ring-[#0F3D6E]/15 transition-colors';
 
   if (reviewing) {
     return (
       <div className="space-y-6 slide-in">
+        <WizardProgress steps={['Pilih layanan', 'Isi brief', 'Periksa & kirim']} currentStep={3} />
         <div className="pb-4 border-b border-[#DCE1E7]">
           <h2 className="text-lg font-semibold text-[#111827]">Tinjau brief sebelum dikirim</h2>
           <p className="text-sm text-[#4B5563] mt-1">
@@ -399,10 +402,11 @@ export function TrainingFlyerBriefForm({
   }
 
   return (
-    <div className="space-y-8">
-      <p className="text-xs text-[#4B5563] border-l-2 border-[#0F3D6E] pl-3 py-0.5 leading-relaxed">
-        Form ini hanya mengirim <strong>brief</strong> ke tim DKV (tidak membuat preview atau export flyer).
-        Daftar persyaratan peserta hanya teks untuk dicetak pada flyer, jadi jangan unggah KTP, ijazah, atau CV.
+    <div className="space-y-7">
+      <WizardProgress steps={['Pilih layanan', 'Isi brief', 'Periksa & kirim']} currentStep={2} />
+
+      <p className="text-sm text-[#334155] bg-[#EAF1F8] rounded-lg px-4 py-3 leading-relaxed">
+        Form ini hanya mengirim <strong>brief</strong> ke tim DKV. Daftar syarat peserta hanya teks untuk dicetak pada flyer — <strong>jangan unggah KTP, ijazah, atau CV</strong>.
       </p>
 
       {/* 1. Pemohon */}
@@ -633,9 +637,37 @@ export function TrainingFlyerBriefForm({
         )}
       </section>
 
-      {/* 5. Persyaratan Peserta */}
+      {/* 5 & 6. Persyaratan & Fasilitas — Progressive Disclosure for Boomer/Gen X simplicity */}
       <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
-        <h3 className="text-sm font-semibold text-[#111827]">5. Persyaratan peserta (teks pada flyer)</h3>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl bg-[#F8FAFC] p-4 ring-1 ring-[#E2E8F0]">
+          <div>
+            <h3 className="text-base font-semibold text-[#111827]">
+              5. Syarat peserta &amp; fasilitas
+            </h3>
+            <p className="text-sm text-[#4B5563] mt-0.5">
+              Menggunakan standar Delta: minimal ijazah <strong>{diplomaLevel}</strong>
+              {diplomaMajor ? ` ${diplomaMajor}` : ''}, e-modul, sertifikat &amp; perlengkapan standar.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCustomDetails((v) => !v)}
+            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-white border border-[#CBD5E1] text-sm font-semibold text-[#0F3D6E] hover:bg-[#EAF1F8] transition-colors flex-shrink-0"
+          >
+            {showCustomDetails ? (
+              <>
+                Sembunyikan detail <ChevronUp className="w-4 h-4" />
+              </>
+            ) : (
+              <>
+                Ubah detail <ChevronDown className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className={showCustomDetails ? 'space-y-4 pt-2' : 'hidden'}>
+        <h4 className="text-sm font-semibold text-[#111827]">Persyaratan peserta (teks pada flyer)</h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg">
           <div>
             <label className="block text-xs text-[#4B5563] mb-1">Ijazah minimal *</label>
@@ -680,30 +712,31 @@ export function TrainingFlyerBriefForm({
           <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={phone} onChange={(e) => setPhone(e.target.checked)} /> Handphone untuk absensi</label>
           <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={laptop} onChange={(e) => setLaptop(e.target.checked)} /> Laptop</label>
         </div>
-      </section>
 
-      {/* 6. Fasilitas & Sertifikat */}
-      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
-        <h3 className="text-sm font-semibold text-[#111827]">6. Fasilitas dan sertifikat</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6 text-sm text-[#374151]">
-          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={emodul} onChange={(e) => setEmodul(e.target.checked)} /> E-Modul</label>
-          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={ebahanPresentasi} onChange={(e) => setEbahanPresentasi(e.target.checked)} /> E-Bahan Presentasi</label>
-          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={pinAhliK3} onChange={(e) => setPinAhliK3(e.target.checked)} /> Pin Ahli K3</label>
-          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={trainingKitSouvenir} onChange={(e) => setTrainingKitSouvenir(e.target.checked)} /> Training Kit &amp; Souvenir</label>
-          <label className={`flex items-center gap-2 sm:col-span-2 ${method === 'Online' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
-            <input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={effectiveLunch} disabled={method === 'Online'} onChange={(e) => setSavedLunchChoice(e.target.checked)} />
-            {method === 'Blended' ? 'Makan siang & coffee break 2x saat sesi offline' : 'Makan siang & coffee break'}
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={sertifikat} onChange={(e) => setSertifikat(e.target.checked)} /> Sertifikat</label>
-          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={skp} onChange={(e) => setSkp(e.target.checked)} /> SKP</label>
-          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={lisensi} onChange={(e) => setLisensi(e.target.checked)} /> Lisensi</label>
-          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={esertifikat} onChange={(e) => setEsertifikat(e.target.checked)} /> E-Sertifikat</label>
+        {/* 6. Fasilitas & Sertifikat */}
+        <div className="space-y-4 pt-5 border-t border-[#EFF2F5]">
+          <h4 className="text-sm font-semibold text-[#111827]">Fasilitas dan sertifikat</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6 text-sm text-[#374151]">
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={emodul} onChange={(e) => setEmodul(e.target.checked)} /> E-Modul</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={ebahanPresentasi} onChange={(e) => setEbahanPresentasi(e.target.checked)} /> E-Bahan Presentasi</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={pinAhliK3} onChange={(e) => setPinAhliK3(e.target.checked)} /> Pin Ahli K3</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={trainingKitSouvenir} onChange={(e) => setTrainingKitSouvenir(e.target.checked)} /> Training Kit &amp; Souvenir</label>
+            <label className={`flex items-center gap-2 sm:col-span-2 ${method === 'Online' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
+              <input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={effectiveLunch} disabled={method === 'Online'} onChange={(e) => setSavedLunchChoice(e.target.checked)} />
+              {method === 'Blended' ? 'Makan siang & coffee break 2x saat sesi offline' : 'Makan siang & coffee break'}
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={sertifikat} onChange={(e) => setSertifikat(e.target.checked)} /> Sertifikat</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={skp} onChange={(e) => setSkp(e.target.checked)} /> SKP</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={lisensi} onChange={(e) => setLisensi(e.target.checked)} /> Lisensi</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={esertifikat} onChange={(e) => setEsertifikat(e.target.checked)} /> E-Sertifikat</label>
+          </div>
+        </div>
         </div>
       </section>
 
       {/* 7. Kontak & Catatan */}
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-[#111827]">7. Kontak dan catatan</h3>
+        <h3 className="text-base font-semibold text-[#111827]">6. Kontak dan catatan</h3>
         <div className="flex gap-6 text-sm text-[#374151]">
           {(['Dikosongkan', 'Isi sendiri'] as const).map((m) => (
             <label key={m} className="inline-flex items-center gap-2 cursor-pointer">
@@ -735,20 +768,20 @@ export function TrainingFlyerBriefForm({
         </div>
       </section>
 
-      <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-[#DCE1E7]">
+          <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-[#DCE1E7]">
         <button
           type="button"
           onClick={onCancel}
-          className="h-10 px-5 rounded-md border border-[#DCE1E7] bg-white text-sm font-medium text-[#374151] hover:bg-[#F6F7F9] transition-colors"
+          className="h-12 px-6 rounded-lg border border-[#DCE1E7] bg-white text-base font-medium text-[#374151] hover:bg-[#F6F7F9] transition-colors"
         >
-          Batal
+          ← Kembali
         </button>
         <button
           type="button"
           onClick={() => { if (validateVisible()) setReviewing(true); }}
-          className="flex-1 h-10 px-5 rounded-md bg-[#0F3D6E] hover:bg-[#0B2E54] text-sm font-semibold text-white transition-colors"
+          className="flex-1 h-12 px-6 rounded-lg bg-[#0F3D6E] hover:bg-[#0B2E54] text-base font-semibold text-white transition-colors"
         >
-          Tinjau permintaan
+          Tinjau permintaan →
         </button>
       </div>
     </div>

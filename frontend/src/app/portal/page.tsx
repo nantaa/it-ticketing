@@ -7,16 +7,17 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock3,
-  Inbox,
-  LayoutGrid,
-  MonitorCog,
-  Palette,
   Plus,
   Search,
   Ticket,
 } from 'lucide-react';
 import { PortalShell } from '@/components/layout/portal-shell';
 import { TicketStatusBadge, PriorityBadge } from '@/components/ui/badges';
+import {
+  DeltaHeroOrnament,
+  EmptyDeskIllustration,
+  ServiceSpotIllustration,
+} from '@/components/ui/ornaments';
 import { ListSkeletonRows } from '@/components/ui/skeleton';
 import { timeAgo } from '@/lib/utils';
 import { useAuthStore } from '@/lib/store';
@@ -77,12 +78,9 @@ export default function PortalPage() {
     <PortalShell>
       <div className="space-y-6 slide-in">
         {/* Navy Hero Overview Band */}
-        <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0B2E54] via-[#0F3D6E] to-[#1A5A9E] text-white p-5 sm:p-6 shadow-sm">
-          <div
-            aria-hidden="true"
-            className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-[#38BDF8]/15 blur-2xl"
-          />
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B2E54] via-[#0F3D6E] to-[#1A5A9E] text-white p-6 sm:p-7 shadow-sm">
+          <DeltaHeroOrnament className="hidden sm:block absolute right-0 top-0 h-full w-auto opacity-95" />
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 max-w-2xl">
             <div>
               <p className="text-xs font-medium text-[#93C5FD]">
                 {user.department_name ? `Departemen ${user.department_name}` : 'Portal Karyawan'}
@@ -129,42 +127,37 @@ export default function PortalPage() {
         </div>
 
         {/* Quick-Launch Service Cards */}
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-3 gap-3.5">
           {[
             {
               href: '/portal/tickets/new?service=it',
+              service: 'it' as const,
               title: 'IT Support',
-              desc: 'Hardware, jaringan, akun & aplikasi',
-              icon: MonitorCog,
-              tone: 'bg-[#EAF1F8] text-[#0F3D6E]',
+              desc: 'Laptop, jaringan, email & aplikasi',
             },
             {
               href: '/portal/tickets/new?service=uiux',
+              service: 'uiux' as const,
               title: 'UI / UX',
-              desc: 'Wireframe, prototype & audit UX',
-              icon: LayoutGrid,
-              tone: 'bg-[#EEF2FF] text-[#4338CA]',
+              desc: 'Tampilan web, form & dashboard',
             },
             {
               href: '/portal/tickets/new?service=dkv',
+              service: 'dkv' as const,
               title: 'DKV (Design)',
               desc: 'Flyer K3, Zoom BG & banner',
-              icon: Palette,
-              tone: 'bg-[#FEF3C7] text-[#B45309]',
             },
-          ].map(({ href, title, desc, icon: Icon, tone }) => (
+          ].map(({ href, service, title, desc }) => (
             <Link
               key={title}
               href={href}
-              className="group bg-white border border-[#DCE1E7] hover:border-[#0F3D6E]/50 rounded-lg p-4 flex items-center justify-between gap-3 transition-colors"
+              className="group bg-white rounded-xl p-4 flex items-center justify-between gap-3 shadow-sm hover:shadow-md ring-1 ring-black/5 hover:ring-[#0F3D6E]/30 transition-all"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${tone}`}>
-                  <Icon className="w-4 h-4" />
-                </span>
+                <ServiceSpotIllustration service={service} />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#111827]">{title}</p>
-                  <p className="text-xs text-[#6B7280] truncate">{desc}</p>
+                  <p className="text-sm font-bold text-[#111827]">{title}</p>
+                  <p className="text-xs text-[#6B7280] leading-snug">{desc}</p>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-[#9CA3AF] group-hover:text-[#0F3D6E] group-hover:translate-x-0.5 transition-all flex-shrink-0" />
@@ -213,10 +206,8 @@ export default function PortalPage() {
         {loading ? (
           <ListSkeletonRows rows={4} />
         ) : filteredTickets.length === 0 ? (
-          <div className="bg-white border border-[#DCE1E7] rounded-lg p-12 text-center">
-            <span className="w-11 h-11 mx-auto rounded-full bg-[#EFF2F5] text-[#6B7280] flex items-center justify-center">
-              <Inbox className="w-5 h-5" />
-            </span>
+          <div className="bg-white rounded-xl p-12 text-center shadow-sm">
+            <EmptyDeskIllustration />
             <p className="text-base font-semibold text-[#111827] mt-3">
               {tickets.length === 0 ? 'Belum ada permintaan' : 'Tidak ada tiket sesuai filter'}
             </p>

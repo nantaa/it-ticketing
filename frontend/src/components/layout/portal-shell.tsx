@@ -17,6 +17,7 @@ import {
 import { AvatarInitials } from '@/components/ui/avatar-initials';
 import { DeltaLogo } from '@/components/ui/delta-logo';
 import { NotificationBell } from '@/components/ui/notification-bell';
+import { TextSizeToggle } from '@/components/ui/text-size-toggle';
 import { useAuthStore, useNotificationStore, useUiStore } from '@/lib/store';
 import { api } from '@/lib/api';
 
@@ -171,7 +172,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             <h1 className="text-sm font-semibold text-[#111827] truncate">{title}</h1>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <TextSizeToggle />
             <NotificationBell />
             <button
               type="button"
