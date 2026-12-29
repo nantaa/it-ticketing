@@ -64,27 +64,48 @@ export function toggleSingleDate(dates: string[], iso: string): string[] {
   return Array.from(set).sort();
 }
 
-export function expandDateRange(startIso: string, endIso: string): string[] {
+export interface RangeOptions {
+  skipSundays?: boolean;
+}
+
+export function isSunday(iso: string): boolean {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.getUTCDay() === 0;
+}
+
+export function expandDateRange(
+  startIso: string,
+  endIso: string,
+  options?: RangeOptions
+): string[] {
   const start = new Date(`${startIso}T00:00:00Z`);
   const end = new Date(`${endIso}T00:00:00Z`);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
   const [from, to] = start <= end ? [start, end] : [end, start];
+  const skipSundays = options?.skipSundays ?? false;
   const result: string[] = [];
   const cursor = new Date(from);
   let safety = 0;
   while (cursor <= to && safety < 180) {
-    result.push(
-      formatIsoDate(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate())
-    );
+    if (!skipSundays || cursor.getUTCDay() !== 0) {
+      result.push(
+        formatIsoDate(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate())
+      );
+    }
     cursor.setUTCDate(cursor.getUTCDate() + 1);
     safety += 1;
   }
   return result;
 }
 
-export function mergeDateRange(existing: string[], startIso: string, endIso: string): string[] {
+export function mergeDateRange(
+  existing: string[],
+  startIso: string,
+  endIso: string,
+  options?: RangeOptions
+): string[] {
   const set = new Set(existing);
-  for (const iso of expandDateRange(startIso, endIso)) {
+  for (const iso of expandDateRange(startIso, endIso, options)) {
     set.add(iso);
   }
   return Array.from(set).sort();
@@ -113,10 +134,11 @@ export function mergeBlendedDateRange(
   current: BlendedDates,
   startIso: string,
   endIso: string,
-  target: 'online' | 'offline'
+  target: 'online' | 'offline',
+  options?: RangeOptions
 ): BlendedDates {
   const other = target === 'online' ? 'offline' : 'online';
-  const merged = mergeDateRange(current[target], startIso, endIso);
+  const merged = mergeDateRange(current[target], startIso, endIso, options);
   const mergedSet = new Set(merged);
   const cleanedOther = current[other].filter((d) => !mergedSet.has(d));
   return target === 'online'

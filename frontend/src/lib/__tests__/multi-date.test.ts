@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMonthGrid,
   expandDateRange,
+  isSunday,
   mergeBlendedDateRange,
+  mergeDateRange,
   resolveRangeAnchor,
   toggleBlendedDate,
   toggleSingleDate,
@@ -84,6 +86,46 @@ describe('multi-date calendar helpers', () => {
       '2027-01-15',
     ]);
     expect(next.offline).toEqual(['2027-01-20']);
+  });
+
+  it('identifies Sunday dates accurately in UTC', () => {
+    expect(isSunday('2027-01-17')).toBe(true); // Sunday
+    expect(isSunday('2027-01-16')).toBe(false); // Saturday
+    expect(isSunday('2027-01-18')).toBe(false); // Monday
+  });
+
+  it('excludes Sundays automatically when expanding a range with skipSundays', () => {
+    // 2027-01-15 (Fri) .. 2027-01-19 (Tue) -> skips 2027-01-17 (Sun)
+    expect(expandDateRange('2027-01-15', '2027-01-19', { skipSundays: true })).toEqual([
+      '2027-01-15',
+      '2027-01-16',
+      '2027-01-18',
+      '2027-01-19',
+    ]);
+    expect(mergeDateRange([], '2027-01-15', '2027-01-19', { skipSundays: true })).toEqual([
+      '2027-01-15',
+      '2027-01-16',
+      '2027-01-18',
+      '2027-01-19',
+    ]);
+    // Deselecting an individual date from the blocked range works cleanly
+    const afterDeselect = toggleSingleDate(
+      mergeDateRange([], '2027-01-15', '2027-01-19', { skipSundays: true }),
+      '2027-01-18'
+    );
+    expect(afterDeselect).toEqual(['2027-01-15', '2027-01-16', '2027-01-19']);
+  });
+
+  it('skips Sundays in Blended range fill while still clearing opposite-tab overlap', () => {
+    const next = mergeBlendedDateRange(
+      { online: [], offline: ['2027-01-16', '2027-01-17'] },
+      '2027-01-15',
+      '2027-01-18',
+      'online',
+      { skipSundays: true }
+    );
+    expect(next.online).toEqual(['2027-01-15', '2027-01-16', '2027-01-18']);
+    expect(next.offline).toEqual(['2027-01-17']);
   });
 });
 
