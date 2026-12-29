@@ -31,9 +31,20 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Tickets
     Route::apiResource('tickets', TicketController::class);
+    Route::get('/tickets/{ticket}/brief', [TicketController::class, 'brief']);
     Route::post('/tickets/{ticket}/assign', [TicketController::class, 'assign'])
         ->middleware('role:admin,agent');
+    Route::post('/tickets/{ticket}/reorder', [TicketController::class, 'reorder'])
+        ->middleware('role:admin,agent');
     Route::post('/tickets/{ticket}/status', [TicketController::class, 'changeStatus']);
+
+    // Client Brief Templates & K3 Training Courses
+    Route::get('/brief-templates', [\App\Http\Controllers\Api\BriefTemplateController::class, 'index']);
+    Route::get('/brief-templates/{slug}', [\App\Http\Controllers\Api\BriefTemplateController::class, 'show']);
+    Route::get('/training-courses', [\App\Http\Controllers\Api\TrainingCourseController::class, 'index']);
+
+    // Transparent Queue Board
+    Route::get('/queue', [\App\Http\Controllers\Api\QueueController::class, 'index']);
 
     // Ticket Attachments
     Route::get('/tickets/{ticket}/attachments', [\App\Http\Controllers\Api\AttachmentController::class, 'index'])
@@ -66,6 +77,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('departments', \App\Http\Controllers\Api\DepartmentController::class);
         // SLA
         Route::apiResource('sla-rules', \App\Http\Controllers\Api\AdminSlaController::class);
+        // Admin Brief Templates & Training Courses
+        Route::middleware('role:admin')->group(function () {
+            Route::put('/brief-templates/{briefTemplate}', [\App\Http\Controllers\Api\BriefTemplateController::class, 'update']);
+            Route::apiResource('training-courses', \App\Http\Controllers\Api\TrainingCourseController::class)->except(['index', 'show']);
+        });
         // Users (admin only)
         Route::middleware('role:admin')->apiResource('users', \App\Http\Controllers\Api\AdminUserController::class);
         // Reports

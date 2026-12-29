@@ -12,16 +12,24 @@ class Ticket extends Model
     use HasFactory, SoftDeletes, Searchable;
 
     protected $fillable = [
-        'ticket_number', 'title', 'description', 'category_id', 'priority',
-        'status', 'source', 'user_id', 'assigned_agent_id', 'department_id',
-        'wa_phone', 'resolved_at', 'closed_at',
+        'ticket_number', 'title', 'description', 'category_id', 'service_type', 'priority',
+        'status', 'queue_number', 'priority_override_reason', 'requested_due_date',
+        'estimated_start_at', 'estimated_completion_at', 'started_at',
+        'brief_template_id', 'brief_version', 'source', 'user_id',
+        'assigned_agent_id', 'department_id', 'wa_phone', 'resolved_at', 'closed_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'resolved_at' => 'datetime',
-            'closed_at' => 'datetime',
+            'resolved_at'             => 'datetime',
+            'closed_at'               => 'datetime',
+            'requested_due_date'      => 'date',
+            'estimated_start_at'      => 'datetime',
+            'estimated_completion_at' => 'datetime',
+            'started_at'              => 'datetime',
+            'queue_number'            => 'integer',
+            'brief_version'           => 'integer',
         ];
     }
 
@@ -73,10 +81,20 @@ class Ticket extends Model
         return $this->hasMany(SlaBreache::class);
     }
 
+    public function brief()
+    {
+        return $this->hasOne(TicketBrief::class);
+    }
+
+    public function briefTemplate()
+    {
+        return $this->belongsTo(BriefTemplate::class, 'brief_template_id');
+    }
+
     // Scopes
     public function scopeOpen($query)
     {
-        return $query->whereIn('status', ['open', 'in_progress']);
+        return $query->whereIn('status', ['open', 'queued', 'in_progress', 'in_review']);
     }
 
     public function scopeByPriority($query, string $priority)
@@ -87,7 +105,7 @@ class Ticket extends Model
     // Helpers
     public function isOpen(): bool
     {
-        return in_array($this->status, ['open', 'in_progress']);
+        return in_array($this->status, ['open', 'queued', 'in_progress', 'in_review']);
     }
 
     /**

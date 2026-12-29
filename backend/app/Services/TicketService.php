@@ -15,6 +15,7 @@ class TicketService
     public function __construct(
         private TicketNumberService $ticketNumberService,
         private NotificationService $notificationService,
+        private QueueService $queueService,
     ) {}
 
     /**
@@ -23,17 +24,23 @@ class TicketService
     public function createTicket(array $data, int $userId, string $source = 'web'): Ticket
     {
         return DB::transaction(function () use ($data, $userId, $source) {
+            $serviceType = $data['service_type'] ?? 'it_support';
+
             $ticket = Ticket::create([
-                'ticket_number'    => $this->ticketNumberService->generate(),
-                'title'            => $data['title'],
-                'description'      => $data['description'],
-                'category_id'      => $data['category_id'] ?? null,
-                'priority'         => $data['priority'] ?? 'medium',
-                'status'           => 'open',
-                'source'           => $source,
-                'user_id'          => $userId,
-                'department_id'    => $data['department_id'] ?? null,
-                'wa_phone'         => $data['wa_phone'] ?? null,
+                'ticket_number'      => $this->ticketNumberService->generate(),
+                'title'              => $data['title'],
+                'description'        => $data['description'],
+                'category_id'        => $data['category_id'] ?? null,
+                'service_type'       => $serviceType,
+                'priority'           => $data['priority'] ?? 'medium',
+                'status'             => 'open',
+                'requested_due_date' => $data['requested_due_date'] ?? null,
+                'brief_template_id'  => $data['brief_template_id'] ?? null,
+                'brief_version'      => $data['brief_version'] ?? null,
+                'source'             => $source,
+                'user_id'            => $userId,
+                'department_id'      => $data['department_id'] ?? null,
+                'wa_phone'           => $data['wa_phone'] ?? null,
             ]);
 
             // Log creation
@@ -53,9 +60,11 @@ class TicketService
                 'source'      => $source,
             ]);
 
+            $this->queueService->recompute($serviceType);
+
             event(new TicketCreated($ticket));
 
-            return $ticket->load(['user', 'category', 'department']);
+            return $ticket->fresh(['user', 'category', 'department']);
         });
     }
 
@@ -76,6 +85,8 @@ class TicketService
             $updates['resolved_at'] = now();
         } elseif ($newStatus === 'closed') {
             $updates['closed_at'] = now();
+        } elseif ($newStatus === 'in_progress' && ! $ticket->started_at) {
+            $updates['started_at'] = now();
         }
 
         $ticket->update($updates);
@@ -87,6 +98,8 @@ class TicketService
             'from_value' => $oldStatus,
             'to_value'   => $newStatus,
         ]);
+
+        $this->queueService->recompute($ticket->service_type ?? 'it_support');
 
         event(new TicketStatusChanged($ticket, $oldStatus, $newStatus));
 
