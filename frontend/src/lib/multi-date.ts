@@ -91,6 +91,40 @@ export function mergeDateRange(existing: string[], startIso: string, endIso: str
 }
 
 /**
+ * Resolve the starting anchor date for a double-click range selection.
+ * During a browser double-click on `targetIso`, the preceding click(detail=1)
+ * may have already moved `lastClicked` to `targetIso`, so fall back to `prevAnchor`.
+ */
+export function resolveRangeAnchor(
+  lastClicked: string | null,
+  prevAnchor: string | null,
+  targetIso: string
+): string | null {
+  if (lastClicked && lastClicked !== targetIso) return lastClicked;
+  if (prevAnchor && prevAnchor !== targetIso) return prevAnchor;
+  return null;
+}
+
+/**
+ * Merge a consecutive date range into the target Blended bucket while removing
+ * overlapping dates from the opposite bucket.
+ */
+export function mergeBlendedDateRange(
+  current: BlendedDates,
+  startIso: string,
+  endIso: string,
+  target: 'online' | 'offline'
+): BlendedDates {
+  const other = target === 'online' ? 'offline' : 'online';
+  const merged = mergeDateRange(current[target], startIso, endIso);
+  const mergedSet = new Set(merged);
+  const cleanedOther = current[other].filter((d) => !mergedSet.has(d));
+  return target === 'online'
+    ? { online: merged, offline: cleanedOther }
+    : { online: cleanedOther, offline: merged };
+}
+
+/**
  * Toggle a date in Blended mode. Assigning a date to one mode automatically
  * removes it from the opposite mode so overlap is impossible by design.
  */

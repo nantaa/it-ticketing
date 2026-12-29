@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMonthGrid,
   expandDateRange,
+  mergeBlendedDateRange,
+  resolveRangeAnchor,
   toggleBlendedDate,
   toggleSingleDate,
   nextMonthKey,
@@ -55,6 +57,33 @@ describe('multi-date calendar helpers', () => {
   it('advances YYYY-MM across year boundaries', () => {
     expect(nextMonthKey('2026-12')).toBe('2027-01');
     expect(nextMonthKey('2027-01')).toBe('2027-02');
+  });
+
+  it('resolves range anchor correctly on double-click of end date', () => {
+    // Normal flow: click 12 -> double-click 22 (first click of dblclick moved lastClicked to 22)
+    expect(resolveRangeAnchor('2027-01-22', '2027-01-12', '2027-01-22')).toBe('2027-01-12');
+    // Reverse or direct dblclick where lastClicked is still different
+    expect(resolveRangeAnchor('2027-01-12', null, '2027-01-22')).toBe('2027-01-12');
+    // No prior distinct anchor
+    expect(resolveRangeAnchor('2027-01-12', null, '2027-01-12')).toBeNull();
+    expect(resolveRangeAnchor(null, null, '2027-01-12')).toBeNull();
+  });
+
+  it('merges a range in Blended mode while removing overlap from the opposite tab', () => {
+    const next = mergeBlendedDateRange(
+      { online: ['2027-01-10'], offline: ['2027-01-13', '2027-01-14', '2027-01-20'] },
+      '2027-01-12',
+      '2027-01-15',
+      'online'
+    );
+    expect(next.online).toEqual([
+      '2027-01-10',
+      '2027-01-12',
+      '2027-01-13',
+      '2027-01-14',
+      '2027-01-15',
+    ]);
+    expect(next.offline).toEqual(['2027-01-20']);
   });
 });
 

@@ -6,9 +6,11 @@ import {
   buildMonthGrid,
   DAY_NAMES_ID,
   formatMonthLabel,
+  mergeBlendedDateRange,
   mergeDateRange,
   nextMonthKey,
   parseMonthKey,
+  resolveRangeAnchor,
   toggleBlendedDate,
   toggleSingleDate,
   type BlendedDates,
@@ -39,41 +41,57 @@ export function MultiDateCalendar({
 }: MultiDateCalendarProps) {
   const [activeBlendedTab, setActiveBlendedTab] = useState<'online' | 'offline'>('online');
   const lastClickedRef = useRef<string | null>(null);
+  const prevAnchorRef = useRef<string | null>(null);
 
   const { year, monthIndex } = parseMonthKey(monthKey);
   const cells = buildMonthGrid(year, monthIndex);
 
-  const handleDayClick = (iso: string, shiftKey: boolean) => {
+  const applyRange = (startIso: string, endIso: string) => {
     if (mode === 'blended') {
       if (!onBlendedChange) return;
-      if (shiftKey && lastClickedRef.current) {
-        const merged = mergeDateRange(blended[activeBlendedTab], lastClickedRef.current, iso);
-        const other = activeBlendedTab === 'online' ? 'offline' : 'online';
-        const mergedSet = new Set(merged);
-        const cleanedOther = blended[other].filter((d) => !mergedSet.has(d));
-        onBlendedChange(
-          activeBlendedTab === 'online'
-            ? { online: merged, offline: cleanedOther }
-            : { online: cleanedOther, offline: merged }
-        );
-      } else {
-        onBlendedChange(toggleBlendedDate(blended, iso, activeBlendedTab));
-      }
+      onBlendedChange(mergeBlendedDateRange(blended, startIso, endIso, activeBlendedTab));
+      return;
+    }
+    if (!onDatesChange) return;
+    onDatesChange(mergeDateRange(dates, startIso, endIso));
+  };
+
+  const handleDayClick = (iso: string, shiftKey: boolean, detail: number) => {
+    // Ignore the second click of a double-click so it doesn't flicker/deselect before onDoubleClick fires
+    if (detail >= 2) return;
+
+    if (shiftKey && lastClickedRef.current) {
+      applyRange(lastClickedRef.current, iso);
+      prevAnchorRef.current = lastClickedRef.current !== iso ? lastClickedRef.current : prevAnchorRef.current;
       lastClickedRef.current = iso;
       return;
     }
 
-    if (!onDatesChange) return;
-    if (shiftKey && lastClickedRef.current) {
-      onDatesChange(mergeDateRange(dates, lastClickedRef.current, iso));
+    if (mode === 'blended') {
+      if (!onBlendedChange) return;
+      onBlendedChange(toggleBlendedDate(blended, iso, activeBlendedTab));
     } else {
+      if (!onDatesChange) return;
       onDatesChange(toggleSingleDate(dates, iso));
     }
+
+    if (lastClickedRef.current !== iso) {
+      prevAnchorRef.current = lastClickedRef.current;
+    }
+    lastClickedRef.current = iso;
+  };
+
+  const handleDayDoubleClick = (iso: string) => {
+    const startIso = resolveRangeAnchor(lastClickedRef.current, prevAnchorRef.current, iso);
+    if (!startIso) return;
+    applyRange(startIso, iso);
+    prevAnchorRef.current = startIso;
     lastClickedRef.current = iso;
   };
 
   const handleClear = () => {
     lastClickedRef.current = null;
+    prevAnchorRef.current = null;
     if (mode === 'blended') {
       onBlendedChange?.({ online: [], offline: [] });
     } else {
@@ -139,7 +157,11 @@ export function MultiDateCalendar({
             type="button"
             role="tab"
             aria-selected={activeBlendedTab === 'online'}
-            onClick={() => setActiveBlendedTab('online')}
+            onClick={() => {
+              lastClickedRef.current = null;
+              prevAnchorRef.current = null;
+              setActiveBlendedTab('online');
+            }}
             className={`pb-2 text-xs font-semibold border-b-2 transition-colors ${
               activeBlendedTab === 'online'
                 ? 'border-[#0F3D6E] text-[#0F3D6E]'
@@ -152,7 +174,11 @@ export function MultiDateCalendar({
             type="button"
             role="tab"
             aria-selected={activeBlendedTab === 'offline'}
-            onClick={() => setActiveBlendedTab('offline')}
+            onClick={() => {
+              lastClickedRef.current = null;
+              prevAnchorRef.current = null;
+              setActiveBlendedTab('offline');
+            }}
             className={`pb-2 text-xs font-semibold border-b-2 transition-colors ${
               activeBlendedTab === 'offline'
                 ? 'border-[#B45309] text-[#B45309]'
@@ -194,7 +220,8 @@ export function MultiDateCalendar({
               <button
                 key={cell.iso}
                 type="button"
-                onClick={(e) => handleDayClick(cell.iso, e.shiftKey)}
+                onClick={(e) => handleDayClick(cell.iso, e.shiftKey, e.detail)}
+                onDoubleClick={() => handleDayDoubleClick(cell.iso)}
                 aria-pressed={isSingle || isOnline || isOffline}
                 aria-label={cell.iso}
                 className={`h-9 rounded-md text-xs tabular transition-colors select-none ${cellStyle}`}
@@ -206,7 +233,7 @@ export function MultiDateCalendar({
         </div>
 
         <p className="mt-2.5 pt-2 border-t border-[#EFF2F5] text-[11px] text-[#6B7280]">
-          Klik beberapa tanggal sekaligus, atau tahan <kbd className="px-1 py-0.5 bg-[#EFF2F5] rounded text-[#374151]">Shift</kbd> + klik untuk memilih rentang hari.
+          Klik tanggal awal, lalu <strong className="text-[#374151]">klik ganda (double-click)</strong> tanggal akhir atau tahan <kbd className="px-1 py-0.5 bg-[#EFF2F5] rounded text-[#374151]">Shift</kbd> + klik untuk memblok semua tanggal di antaranya.
         </p>
       </div>
 
