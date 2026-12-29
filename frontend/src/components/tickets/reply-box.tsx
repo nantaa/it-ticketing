@@ -1,32 +1,27 @@
 'use client';
+
 import { useState } from 'react';
-import { Send, Lock, Globe, Paperclip } from 'lucide-react';
+import { Send, Lock, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { FileUpload, AttachedFile } from '@/components/ui/file-upload';
 
 interface ReplyBoxProps {
   ticketId: number;
-  onSend?: (body: string, isInternal: boolean) => void;
+  allowInternal?: boolean;
+  onSend?: (body: string, isInternal: boolean) => Promise<void> | void;
 }
 
-export function ReplyBox({ ticketId: _ticketId, onSend }: ReplyBoxProps) {
+export function ReplyBox({ ticketId: _ticketId, allowInternal = true, onSend }: ReplyBoxProps) {
   const [body, setBody] = useState('');
   const [isInternal, setIsInternal] = useState(false);
   const [sending, setSending] = useState(false);
-  const [attachments, setAttachments] = useState<AttachedFile[]>([]);
-  const hasFileErrors = attachments.some((f) => f.status === 'error');
-  const fileCount = attachments.filter((f) => f.status === 'pending').length;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!body.trim() || sending || hasFileErrors) return;
+    if (!body.trim() || sending) return;
     setSending(true);
     try {
       await onSend?.(body, isInternal);
       setBody('');
-      setAttachments([]);
-    } catch {
-      // Error handling is the parent's responsibility via the onSend callback
     } finally {
       setSending(false);
     }
@@ -34,45 +29,49 @@ export function ReplyBox({ ticketId: _ticketId, onSend }: ReplyBoxProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      {/* Type toggle */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          id="reply-public-btn"
-          onClick={() => setIsInternal(false)}
-          className={cn(
-            'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
-            !isInternal
-              ? 'bg-sky-500/15 text-sky-400 border border-sky-500/20'
-              : 'text-slate-500 hover:text-slate-300 border border-white/5 hover:border-white/10'
-          )}
-        >
-          <Globe className="w-3 h-3" />
-          Public Reply
-        </button>
-        <button
-          type="button"
-          id="reply-internal-btn"
-          onClick={() => setIsInternal(true)}
-          className={cn(
-            'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
-            isInternal
-              ? 'bg-amber-500/15 text-amber-400 border border-amber-500/20'
-              : 'text-slate-500 hover:text-slate-300 border border-white/5 hover:border-white/10'
-          )}
-        >
-          <Lock className="w-3 h-3" />
-          Internal Note
-        </button>
-      </div>
+      {allowInternal && (
+        <div className="flex border-b border-[#DCE1E7] gap-5" role="tablist">
+          <button
+            type="button"
+            id="reply-public-btn"
+            role="tab"
+            aria-selected={!isInternal}
+            onClick={() => setIsInternal(false)}
+            className={cn(
+              'pb-2 text-xs font-medium inline-flex items-center gap-1.5 border-b-2 transition-colors',
+              !isInternal
+                ? 'border-[#0F3D6E] text-[#0F3D6E] font-semibold'
+                : 'border-transparent text-[#6B7280] hover:text-[#111827]'
+            )}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            Balasan publik
+          </button>
+          <button
+            type="button"
+            id="reply-internal-btn"
+            role="tab"
+            aria-selected={isInternal}
+            onClick={() => setIsInternal(true)}
+            className={cn(
+              'pb-2 text-xs font-medium inline-flex items-center gap-1.5 border-b-2 transition-colors',
+              isInternal
+                ? 'border-[#B45309] text-[#B45309] font-semibold'
+                : 'border-transparent text-[#6B7280] hover:text-[#111827]'
+            )}
+          >
+            <Lock className="w-3.5 h-3.5" />
+            Catatan internal
+          </button>
+        </div>
+      )}
 
-      {/* Text area */}
-      <div className={cn(
-        'rounded-xl border transition-colors',
-        isInternal
-          ? 'border-amber-500/20 bg-amber-500/5'
-          : 'border-white/10 bg-white/[0.03]'
-      )}>
+      <div
+        className={cn(
+          'rounded-lg border transition-colors',
+          isInternal ? 'border-[#F59E0B]/50 bg-[#FFFBEB]' : 'border-[#DCE1E7] bg-white'
+        )}
+      >
         <textarea
           id="reply-box-textarea"
           value={body}
@@ -85,42 +84,27 @@ export function ReplyBox({ ticketId: _ticketId, onSend }: ReplyBoxProps) {
           }}
           placeholder={
             isInternal
-              ? 'Write an internal note (only visible to agents)...'
-              : 'Write a reply...'
+              ? 'Tulis catatan internal (hanya terlihat oleh agent/admin)...'
+              : 'Tulis balasan...'
           }
           rows={4}
-          className="w-full bg-transparent px-4 pt-3 text-sm text-slate-200 placeholder:text-slate-600 resize-none focus:outline-none"
+          className="w-full bg-transparent px-4 pt-3 text-sm text-[#111827] placeholder:text-[#9CA3AF] resize-none focus:outline-none"
         />
-        {/* Compact file attachment area */}
-        <div className={cn('px-3 pb-2 border-t', isInternal ? 'border-amber-500/10' : 'border-white/[0.05]')}>
-          <div className="pt-2">
-            <FileUpload
-              onChange={setAttachments}
-              maxFiles={5}
-              maxSizeMB={10}
-              compact
-              label={`Attach files${fileCount > 0 ? ` (${fileCount} selected)` : ''}`}
-            />
-          </div>
-        </div>
-        <div className="flex items-center justify-between px-3 pb-3">
-          <span className={cn('text-[10px]', isInternal ? 'text-amber-500/60' : 'text-slate-600')}>
-            {isInternal ? '🔒 Only agents can see this' : 'Ctrl+Enter to send'}
+        <div className="flex items-center justify-between px-4 pb-3 pt-2 border-t border-[#EFF2F5]">
+          <span className={cn('text-[11px]', isInternal ? 'text-[#92400E]' : 'text-[#6B7280]')}>
+            {isInternal ? 'Hanya agent/admin yang dapat melihat catatan ini' : 'Ctrl+Enter untuk mengirim'}
           </span>
           <button
             type="submit"
             id="send-reply-btn"
-            disabled={!body.trim() || sending || hasFileErrors}
+            disabled={!body.trim() || sending}
             className={cn(
-              'flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium transition-all',
-              isInternal
-                ? 'bg-amber-500 hover:bg-amber-400 text-black disabled:opacity-40'
-                : 'bg-sky-500 hover:bg-sky-400 text-white disabled:opacity-40',
-              sending ? 'opacity-60 cursor-not-allowed' : ''
+              'inline-flex items-center gap-1.5 h-9 px-4 rounded-md text-xs font-semibold text-white transition-colors disabled:opacity-50',
+              isInternal ? 'bg-[#B45309] hover:bg-[#92400E]' : 'bg-[#0F3D6E] hover:bg-[#0B2E54]'
             )}
           >
-            <Send className="w-3 h-3" />
-            {sending ? 'Sending...' : fileCount > 0 ? `Send + ${fileCount} file${fileCount > 1 ? 's' : ''}` : 'Send Reply'}
+            <Send className="w-3.5 h-3.5" />
+            {sending ? 'Mengirim...' : isInternal ? 'Simpan catatan' : 'Kirim balasan'}
           </button>
         </div>
       </div>

@@ -1,10 +1,11 @@
 'use client';
+
 import Link from 'next/link';
 import { Ticket } from '@/lib/types';
 import { TicketStatusBadge, PriorityBadge } from '@/components/ui/badges';
 import { SlaCountdown } from '@/components/ui/sla-countdown';
 import { timeAgo } from '@/lib/utils';
-import { MessageSquare, Smartphone, Globe, User } from 'lucide-react';
+import { MessageSquare, Smartphone, Globe } from 'lucide-react';
 
 interface TicketTableProps {
   tickets: Ticket[];
@@ -13,49 +14,48 @@ interface TicketTableProps {
 
 export function TicketTable({ tickets, basePath = '/dashboard/tickets' }: TicketTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#13181f]">
+    <div className="overflow-x-auto rounded-lg border border-[#DCE1E7] bg-white">
       <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-white/[0.07]">
-            <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Ticket</th>
-            <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Category</th>
-            <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Priority</th>
-            <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-            <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Assigned</th>
-            <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden xl:table-cell">SLA</th>
-            <th className="text-left px-4 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Updated</th>
+        <thead className="bg-[#F6F7F9] border-b border-[#DCE1E7]">
+          <tr>
+            <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Tiket</th>
+            <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden md:table-cell">Kategori</th>
+            <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Prioritas</th>
+            <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Status</th>
+            <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden lg:table-cell">Penanggung jawab</th>
+            <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden xl:table-cell">SLA</th>
+            <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden sm:table-cell">Diperbarui</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-[#EFF2F5]">
           {tickets.length === 0 ? (
             <tr>
-              <td colSpan={7} className="px-4 py-16 text-center text-slate-500 text-sm">
-                No tickets found
+              <td colSpan={7} className="px-4 py-14 text-center text-[#6B7280] text-sm">
+                Tidak ada tiket ditemukan.
               </td>
             </tr>
           ) : (
             tickets.map((ticket) => (
-              <tr
-                key={ticket.id}
-                className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors group"
-              >
+              <tr key={ticket.id} className="hover:bg-[#F6F7F9] transition-colors">
                 <td className="px-4 py-3.5">
                   <Link href={`${basePath}/${ticket.id}`} className="block">
                     <div className="flex items-start gap-2">
-                      <div className="mt-0.5 text-slate-600">
-                        {ticket.source === 'whatsapp'
-                          ? <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
-                          : <Globe className="w-3.5 h-3.5 text-sky-500" />}
-                      </div>
+                      <span className="mt-0.5">
+                        {ticket.source === 'whatsapp' ? (
+                          <Smartphone className="w-3.5 h-3.5 text-[#047857]" />
+                        ) : (
+                          <Globe className="w-3.5 h-3.5 text-[#0F3D6E]" />
+                        )}
+                      </span>
                       <div>
-                        <p className="font-medium text-white group-hover:text-sky-400 transition-colors line-clamp-1 text-sm">
+                        <p className="font-medium text-[#111827] hover:text-[#0F3D6E] line-clamp-1 text-sm">
                           {ticket.title}
                         </p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] text-slate-500 font-mono">{ticket.ticket_number}</span>
+                        <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[#6B7280] tabular">
+                          <span className="font-semibold text-[#0F3D6E]">{ticket.ticket_number}</span>
                           {(ticket.messages_count ?? 0) > 0 && (
-                            <span className="flex items-center gap-0.5 text-[10px] text-slate-600">
-                              <MessageSquare className="w-2.5 h-2.5" />
+                            <span className="inline-flex items-center gap-0.5">
+                              <MessageSquare className="w-3 h-3" />
                               {ticket.messages_count}
                             </span>
                           )}
@@ -64,32 +64,19 @@ export function TicketTable({ tickets, basePath = '/dashboard/tickets' }: Ticket
                     </div>
                   </Link>
                 </td>
-                <td className="px-4 py-3.5 hidden md:table-cell">
-                  <span className="text-xs text-slate-400">{ticket.category?.name ?? '—'}</span>
+                <td className="px-4 py-3.5 text-xs text-[#4B5563] hidden md:table-cell">
+                  {ticket.category?.name ?? '-'}
                 </td>
-                <td className="px-4 py-3.5">
-                  <PriorityBadge priority={ticket.priority} />
-                </td>
-                <td className="px-4 py-3.5">
-                  <TicketStatusBadge status={ticket.status} />
-                </td>
-                <td className="px-4 py-3.5 hidden lg:table-cell">
-                  {ticket.assigned_agent ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-[9px] font-bold text-white flex-shrink-0">
-                        {ticket.assigned_agent.name.charAt(0)}
-                      </div>
-                      <span className="text-xs text-slate-300 truncate max-w-[80px]">{ticket.assigned_agent.name}</span>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-slate-600 italic">Unassigned</span>
-                  )}
+                <td className="px-4 py-3.5"><PriorityBadge priority={ticket.priority} /></td>
+                <td className="px-4 py-3.5"><TicketStatusBadge status={ticket.status} /></td>
+                <td className="px-4 py-3.5 text-xs text-[#374151] hidden lg:table-cell">
+                  {ticket.assigned_agent?.name ?? <span className="text-[#9CA3AF]">Belum ditugaskan</span>}
                 </td>
                 <td className="px-4 py-3.5 hidden xl:table-cell">
                   <SlaCountdown deadline={ticket.sla_deadline} status={ticket.status} />
                 </td>
-                <td className="px-4 py-3.5 hidden sm:table-cell">
-                  <span className="text-xs text-slate-500" suppressHydrationWarning>{timeAgo(ticket.updated_at)}</span>
+                <td className="px-4 py-3.5 text-xs text-[#6B7280] tabular hidden sm:table-cell" suppressHydrationWarning>
+                  {timeAgo(ticket.updated_at)}
                 </td>
               </tr>
             ))

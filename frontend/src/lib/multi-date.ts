@@ -153,3 +153,4 @@ export function buildMonthGrid(year: number, monthIndex: number): CalendarCell[]
 
   return cells;
 }
+

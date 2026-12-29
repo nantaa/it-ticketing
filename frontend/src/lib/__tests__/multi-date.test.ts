@@ -57,3 +57,4 @@ describe('multi-date calendar helpers', () => {
     expect(nextMonthKey('2027-01')).toBe('2027-02');
   });
 });
+
