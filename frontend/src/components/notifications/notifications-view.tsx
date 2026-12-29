@@ -134,8 +134,8 @@ export function NotificationsView({ ticketBasePath }: { ticketBasePath: string }
   return (
     <div className="space-y-6 slide-in">
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B2E54] via-[#0F3D6E] to-[#1A5A9E] text-white p-6 shadow-sm">
-        <DeltaHeroOrnament className="hidden sm:block absolute right-0 top-0 h-full w-auto opacity-90" />
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 max-w-2xl">
+        <DeltaHeroOrnament className="hidden sm:block absolute right-0 top-0 h-full w-auto opacity-30" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 w-full">
           <div className="flex items-start gap-3">
             <span className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0">
               <BellRing className="w-5 h-5 text-white" />

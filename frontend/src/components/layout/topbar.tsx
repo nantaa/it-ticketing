@@ -2,7 +2,6 @@
 
 import { Menu, LogOut } from 'lucide-react';
 import { NotificationBell } from '@/components/ui/notification-bell';
-import { TextSizeToggle } from '@/components/ui/text-size-toggle';
 import { useAuthStore, useUiStore } from '@/lib/store';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -54,7 +53,6 @@ export function Topbar() {
       </div>
 
       <div className="flex items-center gap-2 flex-shrink-0">
-        <TextSizeToggle />
         <NotificationBell />
         <button
           id="logout-btn"

@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
 import { DeltaLogo } from '@/components/ui/delta-logo';
 import { LoginBrandOrnament } from '@/components/ui/ornaments';
-import { TextSizeToggle } from '@/components/ui/text-size-toggle';
 import { useAuthStore } from '@/lib/store';
 import { api } from '@/lib/api';
 import { User } from '@/lib/types';
@@ -85,10 +84,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right Open Form Column (no outer box) */}
-      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 relative">
-        <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
-          <TextSizeToggle />
-        </div>
+      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 workspace-canvas">
         <div className="w-full max-w-[380px] space-y-8">
           <div className="lg:hidden">
             <DeltaLogo />
