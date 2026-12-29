@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthGuard } from '@/components/layout/auth-guard';
 import { TicketStatusBadge, PriorityBadge } from '@/components/ui/badges';
 import { TicketFilters } from '@/components/tickets/ticket-filters';
+import { ListSkeletonRows } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { timeAgo } from '@/lib/utils';
 import type { PaginatedResponse, Ticket, TicketPriority, TicketStatus } from '@/lib/types';
@@ -59,14 +60,14 @@ export default function TicketsPage() {
             </div>
             <Link
               href="/dashboard/tickets/new"
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-[#0F3D6E] hover:bg-[#0B2E54] text-sm font-semibold text-white transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md bg-[#0F3D6E] hover:bg-[#0B2E54] text-sm font-semibold text-white transition-colors"
             >
               <Plus className="w-4 h-4" /> Buat tiket
             </Link>
           </div>
 
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#DCE1E7] pb-3">
-            <div className="flex gap-6" role="tablist">
+            <div className="flex overflow-x-auto gap-5" role="tablist">
               {[
                 { key: '' as const, label: 'Semua' },
                 { key: 'it' as const, label: 'IT Support' },
@@ -79,7 +80,7 @@ export default function TicketsPage() {
                   role="tab"
                   aria-selected={serviceFilter === tab.key}
                   onClick={() => setServiceFilter(tab.key)}
-                  className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
+                  className={`pb-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                     serviceFilter === tab.key
                       ? 'border-[#0F3D6E] text-[#0F3D6E] font-semibold'
                       : 'border-transparent text-[#6B7280] hover:text-[#111827]'
@@ -98,52 +99,83 @@ export default function TicketsPage() {
             </div>
           )}
 
-          <div className="bg-white border border-[#DCE1E7] rounded-lg overflow-hidden">
-            {loading ? (
-              <div className="flex items-center justify-center py-16 text-sm text-[#6B7280]">
-                <Loader2 className="w-4 h-4 animate-spin mr-2" /> Memuat tiket...
+          {loading ? (
+            <ListSkeletonRows rows={5} />
+          ) : tickets.length === 0 ? (
+            <div className="bg-white border border-[#DCE1E7] rounded-lg py-16 text-center text-sm text-[#6B7280]">
+              Belum ada tiket pada filter ini.
+            </div>
+          ) : (
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-2.5">
+                {tickets.map((t) => (
+                  <Link
+                    key={t.id}
+                    href={`/dashboard/tickets/${t.id}`}
+                    className="block bg-white border border-[#DCE1E7] rounded-lg p-4 space-y-2 hover:border-[#0F3D6E]/40 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs tabular">
+                      <span className="font-semibold text-[#0F3D6E]">{t.ticket_number}</span>
+                      <span className="text-[#6B7280]">{timeAgo(t.created_at)}</span>
+                    </div>
+                    <p className="text-sm font-semibold text-[#111827] line-clamp-2">{t.title}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span className="text-xs text-[#4B5563] tabular">
+                        {t.queue_number ? `Antrean #${t.queue_number}` : 'Di luar antrean'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <PriorityBadge priority={t.priority} />
+                        <TicketStatusBadge status={t.status} />
+                      </div>
+                    </div>
+                  </Link>
+                ))}
               </div>
-            ) : tickets.length === 0 ? (
-              <p className="py-16 text-center text-sm text-[#6B7280]">Belum ada tiket pada filter ini.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-[#F6F7F9] border-b border-[#DCE1E7]">
-                    <tr>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Nomor</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Judul</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden md:table-cell">Antrean</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Prioritas</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Status</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden lg:table-cell">Dibuat</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFF2F5]">
-                    {tickets.map((t) => (
-                      <tr key={t.id} className="hover:bg-[#F6F7F9] transition-colors">
-                        <td className="px-4 py-3.5 text-xs font-semibold text-[#0F3D6E] tabular">
-                          <Link href={`/dashboard/tickets/${t.id}`} className="hover:underline">
-                            {t.ticket_number}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3.5 text-sm text-[#111827] max-w-xs truncate">
-                          <Link href={`/dashboard/tickets/${t.id}`} className="hover:text-[#0F3D6E]">
-                            {t.title}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3.5 text-xs font-semibold text-[#4B5563] tabular hidden md:table-cell">
-                          {t.queue_number ? `#${t.queue_number}` : '-'}
-                        </td>
-                        <td className="px-4 py-3.5"><PriorityBadge priority={t.priority} /></td>
-                        <td className="px-4 py-3.5"><TicketStatusBadge status={t.status} /></td>
-                        <td className="px-4 py-3.5 text-xs text-[#6B7280] hidden lg:table-cell">{timeAgo(t.created_at)}</td>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block bg-white border border-[#DCE1E7] rounded-lg overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-[#F6F7F9] border-b border-[#DCE1E7]">
+                      <tr>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Nomor</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Judul</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Antrean</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Prioritas</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Status</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden lg:table-cell">Dibuat</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#EFF2F5]">
+                      {tickets.map((t) => (
+                        <tr key={t.id} className="hover:bg-[#F6F7F9] transition-colors">
+                          <td className="px-4 py-3.5 text-xs font-semibold text-[#0F3D6E] tabular">
+                            <Link href={`/dashboard/tickets/${t.id}`} className="hover:underline">
+                              {t.ticket_number}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-3.5 text-sm text-[#111827] max-w-xs truncate">
+                            <Link href={`/dashboard/tickets/${t.id}`} className="hover:text-[#0F3D6E]">
+                              {t.title}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-3.5 text-xs font-semibold text-[#4B5563] tabular">
+                            {t.queue_number ? `#${t.queue_number}` : '-'}
+                          </td>
+                          <td className="px-4 py-3.5"><PriorityBadge priority={t.priority} /></td>
+                          <td className="px-4 py-3.5"><TicketStatusBadge status={t.status} /></td>
+                          <td className="px-4 py-3.5 text-xs text-[#6B7280] hidden lg:table-cell">
+                            {timeAgo(t.created_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
       </DashboardLayout>
     </AuthGuard>

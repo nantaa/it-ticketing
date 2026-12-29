@@ -66,6 +66,14 @@ export default function PortalNewTicketPage() {
   const [createdResult, setCreatedResult] = useState<FlyerSubmitSuccess | null>(null);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const svc = new URLSearchParams(window.location.search).get('service');
+    if (svc === 'it' || svc === 'uiux' || svc === 'dkv') {
+      setSelectedTeam(svc);
+    }
+  }, []);
+
+  useEffect(() => {
     if (!_hasHydrated) return;
     if (!isAuthenticated) {
       router.replace('/login');

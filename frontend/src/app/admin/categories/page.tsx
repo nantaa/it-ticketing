@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthGuard } from '@/components/layout/auth-guard';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Plus, Loader2, X, Trash2 } from 'lucide-react';
 
 interface AdminCategoryRow {
@@ -32,6 +33,8 @@ export default function AdminCategoriesPage() {
     estimated_turnaround_hours: '24',
   });
   const [saving, setSaving] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<AdminCategoryRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCategories = async () => {
     setLoading(true);
@@ -97,19 +100,23 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  const handleDelete = async (cat: AdminCategoryRow) => {
-    if (!window.confirm(`Hapus kategori "${cat.name}"?`)) return;
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     setError('');
     try {
-      const res = await fetch(`/api/admin/categories/${cat.id}`, {
+      const res = await fetch(`/api/admin/categories/${pendingDelete.id}`, {
         method: 'DELETE',
         credentials: 'include',
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.message ?? `HTTP ${res.status}`);
+      setPendingDelete(null);
       await loadCategories();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menghapus kategori.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -171,7 +178,7 @@ export default function AdminCategoriesPage() {
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3 text-xs">
                           <button onClick={() => openEdit(cat)} className="text-[#0F3D6E] font-medium hover:underline">Ubah</button>
-                          <button onClick={() => handleDelete(cat)} className="text-[#B91C1C] font-medium hover:underline inline-flex items-center gap-1">
+                          <button onClick={() => setPendingDelete(cat)} className="text-[#B91C1C] font-medium hover:underline inline-flex items-center gap-1">
                             <Trash2 className="w-3 h-3" /> Hapus
                           </button>
                         </div>
@@ -184,9 +191,19 @@ export default function AdminCategoriesPage() {
           </div>
         </div>
 
+        <ConfirmDialog
+          open={Boolean(pendingDelete)}
+          title="Hapus kategori?"
+          description={`Kategori "${pendingDelete?.name ?? ''}" akan dihapus dari daftar layanan.`}
+          confirmLabel="Hapus kategori"
+          loading={deleting}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
+        />
+
         {modalOpen && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-            <form onSubmit={handleSave} className="w-full max-w-md bg-white border border-[#DCE1E7] rounded-lg p-6 space-y-4 shadow-xl">
+            <form onSubmit={handleSave} className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white border border-[#DCE1E7] rounded-xl p-6 space-y-4 shadow-xl">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold text-[#111827]">{editing ? 'Ubah kategori' : 'Tambah kategori'}</h3>
                 <button type="button" onClick={() => setModalOpen(false)} className="text-[#6B7280] hover:text-[#111827]">

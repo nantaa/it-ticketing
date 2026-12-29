@@ -266,7 +266,7 @@ export function MultiDateCalendar({
                 onMouseEnter={() => setHoveredIso(cell.iso)}
                 aria-pressed={isSelected}
                 aria-label={cell.iso}
-                className={`h-9 rounded-md text-xs tabular transition-colors select-none ${cellStyle}`}
+                className={`h-10 sm:h-9 rounded-md text-xs tabular transition-colors select-none ${cellStyle}`}
               >
                 {cell.day}
               </button>

@@ -28,6 +28,8 @@ export interface User {
   phone?: string;
   role: Role;
   department_id?: number;
+  department_name?: string | null;
+  department_default_priority?: TicketPriority;
   department?: Department;
   email_verified_at?: string;
   created_at: string;

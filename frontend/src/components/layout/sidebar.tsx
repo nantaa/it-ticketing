@@ -15,6 +15,7 @@ import {
   Clock,
   X,
 } from 'lucide-react';
+import { DeltaLogo } from '@/components/ui/delta-logo';
 import { useUiStore, useAuthStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
@@ -47,11 +48,8 @@ export function Sidebar() {
   const renderContent = (isDrawer: boolean) => (
     <>
       <div className="h-14 flex items-center justify-between px-4 border-b border-[#DCE1E7]">
-        <Link
-          href="/dashboard"
-          className="text-base font-bold tracking-tight text-[#0F3D6E] whitespace-nowrap overflow-hidden"
-        >
-          {!isDrawer && sidebarCollapsed ? 'DT' : 'Delta Ticketing'}
+        <Link href="/dashboard" className="overflow-hidden">
+          <DeltaLogo compact={!isDrawer && sidebarCollapsed} />
         </Link>
         {isDrawer && (
           <button

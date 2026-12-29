@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthGuard } from '@/components/layout/auth-guard';
+import { AvatarInitials } from '@/components/ui/avatar-initials';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useAuthStore } from '@/lib/store';
 import { formatDate } from '@/lib/utils';
 import { Plus, Search, Loader2, X, Trash2 } from 'lucide-react';
@@ -49,6 +51,7 @@ export default function AdminUsersPage() {
   });
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AdminUserRow | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -131,9 +134,9 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleDelete = async (u: AdminUserRow) => {
-    if (u.id === currentUser?.id) return;
-    if (!window.confirm(`Hapus pengguna "${u.name}" (${u.email})?`)) return;
+  const confirmDelete = async () => {
+    if (!pendingDelete || pendingDelete.id === currentUser?.id) return;
+    const u = pendingDelete;
     setDeletingId(u.id);
     setError('');
     try {
@@ -143,6 +146,7 @@ export default function AdminUsersPage() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.message ?? `HTTP ${res.status}`);
+      setPendingDelete(null);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menghapus pengguna.');
@@ -196,72 +200,125 @@ export default function AdminUsersPage() {
             />
           </div>
 
-          <div className="bg-white border border-[#DCE1E7] rounded-lg overflow-hidden">
-            {loading ? (
-              <div className="flex items-center justify-center py-14 text-[#6B7280] text-sm">
-                <Loader2 className="w-4 h-4 animate-spin mr-2" /> Memuat pengguna...
+          {loading ? (
+            <div className="bg-white border border-[#DCE1E7] rounded-lg flex items-center justify-center py-14 text-[#6B7280] text-sm">
+              <Loader2 className="w-4 h-4 animate-spin mr-2" /> Memuat pengguna...
+            </div>
+          ) : (
+            <>
+              {/* Mobile Card List */}
+              <div className="md:hidden space-y-2.5">
+                {filtered.map((u) => {
+                  const isSelf = u.id === currentUser?.id;
+                  return (
+                    <div key={u.id} className="bg-white border border-[#DCE1E7] rounded-lg p-4 space-y-3">
+                      <div className="flex items-center gap-3">
+                        <AvatarInitials name={u.name} size="md" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-[#111827] truncate">
+                            {u.name} {isSelf && <span className="text-xs font-normal text-[#0F3D6E]">(Anda)</span>}
+                          </p>
+                          <p className="text-xs text-[#6B7280] truncate">{u.email}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4B5563]">
+                        <span>{u.department_name ?? '-'} · {ROLE_LABEL[u.role] ?? u.role}</span>
+                        <div className="flex items-center gap-3">
+                          <button onClick={() => openEdit(u)} className="text-[#0F3D6E] font-medium hover:underline">
+                            Ubah
+                          </button>
+                          <button
+                            disabled={isSelf}
+                            onClick={() => setPendingDelete(u)}
+                            className="text-[#B91C1C] font-medium hover:underline disabled:opacity-30"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-[#F6F7F9] border-b border-[#DCE1E7]">
-                    <tr>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Pengguna</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden md:table-cell">Departemen</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Peran</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden lg:table-cell">Bergabung</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFF2F5]">
-                    {filtered.map((u) => {
-                      const isSelf = u.id === currentUser?.id;
-                      return (
-                        <tr key={u.id} className="hover:bg-[#F6F7F9] transition-colors">
-                          <td className="px-4 py-3.5">
-                            <p className="font-semibold text-[#111827]">{u.name} {isSelf && <span className="text-xs font-normal text-[#0F3D6E]">(Anda)</span>}</p>
-                            <p className="text-xs text-[#6B7280]">{u.email}</p>
-                          </td>
-                          <td className="px-4 py-3.5 text-xs text-[#374151] hidden md:table-cell">
-                            {u.department_name ?? '-'}
-                            {u.department_default_priority === 'critical' && (
-                              <span className="ml-1.5 text-[#B91C1C] font-semibold">(Utama)</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3.5 text-xs font-medium text-[#374151]">
-                            {ROLE_LABEL[u.role] ?? u.role}
-                          </td>
-                          <td className="px-4 py-3.5 text-xs text-[#6B7280] hidden lg:table-cell tabular">
-                            {formatDate(u.created_at)}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-3 text-xs">
-                              <button onClick={() => openEdit(u)} className="text-[#0F3D6E] font-medium hover:underline">
-                                Ubah
-                              </button>
-                              <button
-                                disabled={isSelf || deletingId === u.id}
-                                onClick={() => handleDelete(u)}
-                                className="text-[#B91C1C] font-medium hover:underline disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
-                              >
-                                {deletingId === u.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                                Hapus
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block bg-white border border-[#DCE1E7] rounded-lg overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-[#F6F7F9] border-b border-[#DCE1E7]">
+                      <tr>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Pengguna</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Departemen</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Peran</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563] hidden lg:table-cell">Bergabung</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-[#4B5563]">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EFF2F5]">
+                      {filtered.map((u) => {
+                        const isSelf = u.id === currentUser?.id;
+                        return (
+                          <tr key={u.id} className="hover:bg-[#F6F7F9] transition-colors">
+                            <td className="px-4 py-3.5">
+                              <div className="flex items-center gap-2.5">
+                                <AvatarInitials name={u.name} size="sm" />
+                                <div>
+                                  <p className="font-semibold text-[#111827]">{u.name} {isSelf && <span className="text-xs font-normal text-[#0F3D6E]">(Anda)</span>}</p>
+                                  <p className="text-xs text-[#6B7280]">{u.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-[#374151]">
+                              {u.department_name ?? '-'}
+                              {u.department_default_priority === 'critical' && (
+                                <span className="ml-1.5 text-[#B91C1C] font-semibold">(Utama)</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5 text-xs font-medium text-[#374151]">
+                              {ROLE_LABEL[u.role] ?? u.role}
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-[#6B7280] hidden lg:table-cell tabular">
+                              {formatDate(u.created_at)}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <div className="flex items-center gap-3 text-xs">
+                                <button onClick={() => openEdit(u)} className="text-[#0F3D6E] font-medium hover:underline">
+                                  Ubah
+                                </button>
+                                <button
+                                  disabled={isSelf || deletingId === u.id}
+                                  onClick={() => setPendingDelete(u)}
+                                  className="text-[#B91C1C] font-medium hover:underline disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  Hapus
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
+
+        <ConfirmDialog
+          open={Boolean(pendingDelete)}
+          title="Hapus pengguna?"
+          description={`Pengguna "${pendingDelete?.name ?? ''}" (${pendingDelete?.email ?? ''}) akan dihapus permanen.`}
+          confirmLabel="Hapus pengguna"
+          loading={deletingId !== null}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
+        />
 
         {modalOpen && (
           <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-            <form onSubmit={handleSave} className="w-full max-w-md bg-white border border-[#DCE1E7] rounded-lg p-6 space-y-4 shadow-xl">
+            <form onSubmit={handleSave} className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white border border-[#DCE1E7] rounded-xl p-6 space-y-4 shadow-xl">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold text-[#111827]">{editing ? 'Ubah pengguna' : 'Tambah pengguna'}</h3>
                 <button type="button" onClick={() => setModalOpen(false)} className="text-[#6B7280] hover:text-[#111827]">
