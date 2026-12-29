@@ -1,4 +1,4 @@
-const BASE = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:8000';
+const BASE = process.env.NEXT_PUBLIC_BACKEND_URL ?? '';
 
 function getToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -14,10 +14,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${BASE}/api${path}`, { ...options, headers });
+  const res = await fetch(`${BASE}/api${path}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
 
-  if (res.status === 401) {
-    // Token expired — clear storage and redirect
+  if (res.status === 401 && !path.startsWith('/auth/login')) {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('auth_token');
       window.location.href = '/login';
@@ -30,7 +33,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new Error(body.message ?? `HTTP ${res.status}`);
   }
 
-  // 204 No Content
   if (res.status === 204) return undefined as T;
 
   return res.json();
@@ -41,6 +43,7 @@ async function upload<T>(path: string, formData: FormData): Promise<T> {
   const token = getToken();
   const res = await fetch(`${BASE}/api${path}`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       Accept: 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -68,12 +71,12 @@ async function upload<T>(path: string, formData: FormData): Promise<T> {
 export const api = {
   auth: {
     login: (email: string, password: string) =>
-      request<{ user: unknown; token: string }>('/login', {
+      request<{ user: unknown; token?: string }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       }),
-    me: () => request<unknown>('/me'),
-    logout: () => request<{ message: string }>('/logout', { method: 'POST' }),
+    me: () => request<unknown>('/auth/me'),
+    logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
   },
 
   // ── Tickets ─────────────────────────────────────────────────────────────────
