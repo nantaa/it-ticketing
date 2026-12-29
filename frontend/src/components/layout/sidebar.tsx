@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -12,6 +13,7 @@ import {
   ShieldCheck,
   Tag,
   Clock,
+  X,
 } from 'lucide-react';
 import { useUiStore, useAuthStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
@@ -33,26 +35,36 @@ const ADMIN_NAV = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { sidebarCollapsed, toggleSidebar } = useUiStore();
+  const { sidebarCollapsed, toggleSidebar, mobileMenuOpen, setMobileMenuOpen } = useUiStore();
   const { user } = useAuthStore();
 
   const navItems = user?.role === 'admin' ? ADMIN_NAV : AGENT_NAV;
 
-  return (
-    <aside
-      className={cn(
-        'relative flex flex-col h-full bg-white border-r border-[#DCE1E7] transition-[width] duration-200',
-        sidebarCollapsed ? 'w-16' : 'w-60'
-      )}
-    >
-      {/* Brand */}
-      <div className="h-14 flex items-center px-4 border-b border-[#DCE1E7]">
-        <Link href="/dashboard" className="text-base font-bold tracking-tight text-[#0F3D6E] whitespace-nowrap overflow-hidden">
-          {sidebarCollapsed ? 'DT' : 'Delta Ticketing'}
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname, setMobileMenuOpen]);
+
+  const renderContent = (isDrawer: boolean) => (
+    <>
+      <div className="h-14 flex items-center justify-between px-4 border-b border-[#DCE1E7]">
+        <Link
+          href="/dashboard"
+          className="text-base font-bold tracking-tight text-[#0F3D6E] whitespace-nowrap overflow-hidden"
+        >
+          {!isDrawer && sidebarCollapsed ? 'DT' : 'Delta Ticketing'}
         </Link>
+        {isDrawer && (
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Tutup menu"
+            className="p-1.5 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-[#F6F7F9]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      {/* Nav */}
       <nav className="flex-1 px-2.5 py-4 space-y-0.5 overflow-y-auto" aria-label="Menu Admin">
         {navItems.map(({ label, href, icon: Icon }) => {
           const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
@@ -68,29 +80,50 @@ export function Sidebar() {
               )}
             >
               <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-[#0F3D6E]' : 'text-[#6B7280]')} />
-              {!sidebarCollapsed && <span>{label}</span>}
+              {(isDrawer || !sidebarCollapsed) && <span>{label}</span>}
             </Link>
           );
         })}
       </nav>
 
-      {/* Footer User */}
-      {!sidebarCollapsed && user && (
+      {(isDrawer || !sidebarCollapsed) && user && (
         <div className="border-t border-[#DCE1E7] px-4 py-3">
           <p className="text-xs font-semibold text-[#111827] truncate">{user.name}</p>
           <p className="text-[11px] text-[#6B7280] truncate">{user.email}</p>
         </div>
       )}
+    </>
+  );
 
-      {/* Collapse Toggle */}
-      <button
-        type="button"
-        onClick={toggleSidebar}
-        aria-label="Ubah lebar sidebar"
-        className="hidden lg:flex absolute -right-3 top-16 w-6 h-6 rounded-full bg-white border border-[#DCE1E7] items-center justify-center text-[#6B7280] hover:text-[#111827] transition-colors"
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        className={cn(
+          'hidden lg:flex relative flex-col h-full bg-white border-r border-[#DCE1E7] transition-[width] duration-200',
+          sidebarCollapsed ? 'w-16' : 'w-60'
+        )}
       >
-        {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-      </button>
-    </aside>
+        {renderContent(false)}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label="Ubah lebar sidebar"
+          className="absolute -right-3 top-16 w-6 h-6 rounded-full bg-white border border-[#DCE1E7] flex items-center justify-center text-[#6B7280] hover:text-[#111827] transition-colors"
+        >
+          {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+        </button>
+      </aside>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-black/40" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative z-10 flex flex-col w-64 max-w-[80vw] h-full bg-white border-r border-[#DCE1E7] shadow-xl">
+            {renderContent(true)}
+          </aside>
+        </div>
+      )}
+    </>
   );
 }

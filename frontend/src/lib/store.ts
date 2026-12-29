@@ -80,12 +80,18 @@ export const useNotificationStore = create<NotificationState>((set) => ({
 // ─── UI Store ─────────────────────────────────────────────────────────────────
 interface UiState {
   sidebarCollapsed: boolean;
+  mobileMenuOpen: boolean;
   toggleSidebar: () => void;
   setSidebarCollapsed: (v: boolean) => void;
+  toggleMobileMenu: () => void;
+  setMobileMenuOpen: (v: boolean) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
   sidebarCollapsed: false,
+  mobileMenuOpen: false,
   toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
   setSidebarCollapsed: (v) => set({ sidebarCollapsed: v }),
+  toggleMobileMenu: () => set((state) => ({ mobileMenuOpen: !state.mobileMenuOpen })),
+  setMobileMenuOpen: (v) => set({ mobileMenuOpen: v }),
 }));
