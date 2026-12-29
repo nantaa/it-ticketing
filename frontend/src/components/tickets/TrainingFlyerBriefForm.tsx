@@ -1,7 +1,13 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { AlertTriangle, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AlertTriangle, Loader2, Plus, Trash2 } from 'lucide-react';
+import { MultiDateCalendar } from '@/components/ui/multi-date-calendar';
+import {
+  formatMonthLabel,
+  nextMonthKey,
+  type BlendedDates,
+} from '@/lib/multi-date';
 
 export interface FlyerCourseOption {
   id: number;
@@ -13,87 +19,41 @@ export interface FlyerCourseOption {
   defaultMethod: string;
 }
 
+export interface FlyerSubmitSuccess {
+  ticketNumbers: string[];
+  batchId?: string;
+  warnings?: string[];
+}
+
 interface TrainingFlyerBriefFormProps {
   requesterName: string;
   requesterEmail: string;
   courses: FlyerCourseOption[];
-  onSubmitTicket: (formData: FormData) => Promise<{
-    ticketNumber: string;
-    queueNumber: number | null;
-    warnings?: string[];
-  }>;
+  onSubmitSingle: (formData: FormData) => Promise<FlyerSubmitSuccess>;
+  onSubmitBatch: (formData: FormData) => Promise<FlyerSubmitSuccess>;
   onCancel: () => void;
 }
 
 type Method = 'Classical' | 'Online' | 'Blended';
 
-function DateListInput({
-  label,
-  dates,
-  onChange,
-  error,
-}: {
-  label: string;
+interface MonthSchedule {
+  monthKey: string;
   dates: string[];
-  onChange: (next: string[]) => void;
-  error?: string;
-}) {
-  const [picker, setPicker] = useState('');
+  blended: BlendedDates;
+}
 
-  const addDate = () => {
-    if (!picker || dates.includes(picker)) return;
-    onChange([...dates, picker].sort());
-    setPicker('');
-  };
-
-  return (
-    <div className="space-y-2">
-      <label className="block text-xs font-medium text-slate-300">{label} *</label>
-      <div className="flex gap-2">
-        <input
-          type="date"
-          value={picker}
-          onChange={(e) => setPicker(e.target.value)}
-          className="flex-1 h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
-        />
-        <button
-          type="button"
-          onClick={addDate}
-          className="h-10 px-3 bg-white/10 hover:bg-white/15 border border-white/10 rounded-lg text-xs font-medium text-white flex items-center gap-1"
-        >
-          <Plus className="w-3.5 h-3.5" /> Tambah
-        </button>
-      </div>
-      {dates.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {dates.map((d) => (
-            <span
-              key={d}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-50 border border-sky-200 text-xs font-medium text-sky-800"
-            >
-              {d}
-              <button
-                type="button"
-                onClick={() => onChange(dates.filter((item) => item !== d))}
-                className="hover:text-white"
-                aria-label={`Hapus ${d}`}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      {error && <p className="text-xs text-red-400">{error}</p>}
-    </div>
-  );
+function getDefaultMonthKey(): string {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
 }
 
 export function TrainingFlyerBriefForm({
   requesterName,
   requesterEmail,
   courses,
-  onSubmitTicket,
+  onSubmitSingle,
+  onSubmitBatch,
   onCancel,
 }: TrainingFlyerBriefFormProps) {
   // 1. Requester
@@ -110,14 +70,18 @@ export function TrainingFlyerBriefForm({
   const [jp, setJp] = useState('');
   const [days, setDays] = useState('');
 
-  // 4. Method, schedule, location
+  // 4. Method, schedule, multi-month, location
   const [method, setMethod] = useState<Method>('Classical');
-  const [dates, setDates] = useState<string[]>([]);
-  const [datesOnline, setDatesOnline] = useState<string[]>([]);
-  const [datesOffline, setDatesOffline] = useState<string[]>([]);
+  const [multiMonth, setMultiMonth] = useState(false);
+  const [singleMonthKey, setSingleMonthKey] = useState(getDefaultMonthKey);
+  const [singleDates, setSingleDates] = useState<string[]>([]);
+  const [singleBlended, setSingleBlended] = useState<BlendedDates>({ online: [], offline: [] });
+  const [months, setMonths] = useState<MonthSchedule[]>(() => [
+    { monthKey: getDefaultMonthKey(), dates: [], blended: { online: [], offline: [] } },
+  ]);
   const [location, setLocation] = useState('Bekasi, TC Delta');
 
-  // 5. Participant requirements (text printed on flyer — NO uploads)
+  // 5. Participant requirements (text printed on flyer — NO personal doc uploads)
   const [diplomaLevel, setDiplomaLevel] = useState<'SMP' | 'SMA' | 'D3' | 'S1'>('D3');
   const [diplomaMajor, setDiplomaMajor] = useState('Teknik');
   const [excludeComputer, setExcludeComputer] = useState(true);
@@ -151,17 +115,19 @@ export function TrainingFlyerBriefForm({
   const [cpText, setCpText] = useState('');
   const [extraInfo, setExtraInfo] = useState('');
 
-  // Flow state
+  // Flow
   const [reviewing, setReviewing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
 
-  const groupedCourses = useMemo(() => {
-    const kemnaker = courses.filter((c) => c.certificationBody === 'KEMNAKER');
-    const bnsp = courses.filter((c) => c.certificationBody === 'BNSP');
-    return { kemnaker, bnsp };
-  }, [courses]);
+  const groupedCourses = useMemo(
+    () => ({
+      kemnaker: courses.filter((c) => c.certificationBody === 'KEMNAKER'),
+      bnsp: courses.filter((c) => c.certificationBody === 'BNSP'),
+    }),
+    [courses]
+  );
 
   const handleTrainingChange = (value: string) => {
     setTrainingType(value);
@@ -180,15 +146,38 @@ export function TrainingFlyerBriefForm({
     }
   };
 
-  const selectedDayCount = useMemo(() => {
-    if (method === 'Blended') return new Set([...datesOnline, ...datesOffline]).size;
-    return new Set(dates).size;
-  }, [method, dates, datesOnline, datesOffline]);
+  const addMonth = () => {
+    if (months.length >= 12) return;
+    const lastKey = months[months.length - 1]?.monthKey ?? getDefaultMonthKey();
+    const candidate = nextMonthKey(lastKey, 1);
+    setMonths((prev) => [
+      ...prev,
+      { monthKey: candidate, dates: [], blended: { online: [], offline: [] } },
+    ]);
+  };
 
-  const daysMismatch =
-    days !== '' && Number(days) > 0 && selectedDayCount > 0 && selectedDayCount !== Number(days);
+  const updateMonth = (index: number, patch: Partial<MonthSchedule>) => {
+    setMonths((prev) => prev.map((m, i) => (i === index ? { ...m, ...patch } : m)));
+  };
+
+  const removeMonth = (index: number) => {
+    if (months.length <= 1) return;
+    setMonths((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const effectiveLunch = method === 'Online' ? false : savedLunchChoice;
+
+  const singleSelectedCount =
+    method === 'Blended'
+      ? new Set([...singleBlended.online, ...singleBlended.offline]).size
+      : new Set(singleDates).size;
+
+  const singleDaysMismatch =
+    !multiMonth &&
+    days !== '' &&
+    Number(days) > 0 &&
+    singleSelectedCount > 0 &&
+    singleSelectedCount !== Number(days);
 
   const validateVisible = (): boolean => {
     const errs: Record<string, string> = {};
@@ -199,22 +188,27 @@ export function TrainingFlyerBriefForm({
     if (!jp || Number(jp) <= 0) errs.jp = 'JP wajib diisi.';
     if (!days || Number(days) <= 0) errs.days = 'Jumlah hari wajib diisi.';
     if (hasClientLogo && !clientLogoFile) errs.client_logo = 'Upload logo klien wajib.';
-    if (clientLogoFile && clientLogoFile.size > 5 * 1024 * 1024) {
-      errs.client_logo = 'Ukuran maksimal 5 MB.';
-    }
-    if (mainPhotoFile && mainPhotoFile.size > 5 * 1024 * 1024) {
-      errs.main_photo = 'Ukuran maksimal 5 MB.';
-    }
-    if (method === 'Blended') {
-      if (datesOnline.length === 0) errs.dates_online = 'Pilih minimal 1 tanggal online.';
-      if (datesOffline.length === 0) errs.dates_offline = 'Pilih minimal 1 tanggal offline.';
-      const overlap = datesOnline.filter((d) => datesOffline.includes(d));
-      if (overlap.length > 0) {
-        errs.dates_offline = `Tanggal tidak boleh sama: ${overlap.join(', ')}`;
+    if (clientLogoFile && clientLogoFile.size > 5 * 1024 * 1024) errs.client_logo = 'Maksimal 5 MB.';
+    if (mainPhotoFile && mainPhotoFile.size > 5 * 1024 * 1024) errs.main_photo = 'Maksimal 5 MB.';
+
+    if (multiMonth) {
+      months.forEach((m, idx) => {
+        if (method === 'Blended') {
+          if (m.blended.online.length === 0 || m.blended.offline.length === 0) {
+            errs[`month_${idx}`] = `Pilih tanggal online dan offline untuk ${formatMonthLabel(m.monthKey)}.`;
+          }
+        } else if (m.dates.length === 0) {
+          errs[`month_${idx}`] = `Pilih minimal 1 tanggal untuk ${formatMonthLabel(m.monthKey)}.`;
+        }
+      });
+    } else if (method === 'Blended') {
+      if (singleBlended.online.length === 0 || singleBlended.offline.length === 0) {
+        errs.schedule = 'Pilih tanggal online dan offline pada kalender.';
       }
-    } else if (dates.length === 0) {
-      errs.dates = 'Pilih minimal 1 tanggal pelatihan.';
+    } else if (singleDates.length === 0) {
+      errs.schedule = 'Pilih minimal 1 tanggal pada kalender.';
     }
+
     if (method !== 'Online' && !location.trim()) errs.location = 'Lokasi wajib diisi.';
     if (cpMode === 'Isi sendiri' && !cpText.trim()) errs.cp_text = 'Nama dan nomor WhatsApp wajib diisi.';
 
@@ -222,8 +216,8 @@ export function TrainingFlyerBriefForm({
     return Object.keys(errs).length === 0;
   };
 
-  const buildAnswers = () => {
-    const answers: Record<string, unknown> = {
+  const buildBaseAnswers = () => {
+    const base: Record<string, unknown> = {
       due_date: dueDate || null,
       has_client_logo: hasClientLogo,
       training_type: trainingType,
@@ -252,27 +246,16 @@ export function TrainingFlyerBriefForm({
       sertifikat,
       skp,
       lisensi,
-      esertifikat: esertifikat,
+      esertifikat,
       cp_mode: cpMode,
       extra_info: extraInfo,
     };
-
-    if (trainingType === 'Lainnya') answers.training_custom = trainingCustom;
-    if (method === 'Blended') {
-      answers.dates_online = datesOnline;
-      answers.dates_offline = datesOffline;
-      answers.location = location;
-    } else if (method === 'Online') {
-      answers.dates = dates;
-    } else {
-      answers.dates = dates;
-      answers.location = location;
-    }
-    if (reqPhoto) answers.photo_background = photoBackground;
-    if (reqWorkLetter) answers.min_2_years = min2Years;
-    if (cpMode === 'Isi sendiri') answers.cp_text = cpText;
-
-    return answers;
+    if (trainingType === 'Lainnya') base.training_custom = trainingCustom;
+    if (method !== 'Online') base.location = location;
+    if (reqPhoto) base.photo_background = photoBackground;
+    if (reqWorkLetter) base.min_2_years = min2Years;
+    if (cpMode === 'Isi sendiri') base.cp_text = cpText;
+    return base;
   };
 
   const handleConfirmSubmit = async () => {
@@ -281,77 +264,134 @@ export function TrainingFlyerBriefForm({
     setSubmitting(true);
     try {
       const fd = new FormData();
-      fd.append('service_type', 'dkv');
-      fd.append('brief_template_slug', 'training_special');
-      fd.append('answers', JSON.stringify(buildAnswers()));
+      const base = buildBaseAnswers();
       if (hasClientLogo && clientLogoFile) fd.append('client_logo', clientLogoFile);
       if (mainPhotoFile) fd.append('main_photo', mainPhotoFile);
-      await onSubmitTicket(fd);
+
+      if (multiMonth) {
+        fd.append('answers', JSON.stringify(base));
+        fd.append(
+          'months',
+          JSON.stringify(
+            months.map((m) => ({
+              monthKey: m.monthKey,
+              dates: method === 'Blended' ? [] : m.dates,
+              dates_online: method === 'Blended' ? m.blended.online : [],
+              dates_offline: method === 'Blended' ? m.blended.offline : [],
+            }))
+          )
+        );
+        await onSubmitBatch(fd);
+      } else {
+        const singlePayload = {
+          ...base,
+          ...(method === 'Blended'
+            ? { dates_online: singleBlended.online, dates_offline: singleBlended.offline }
+            : { dates: singleDates }),
+        };
+        fd.append('service_type', 'dkv');
+        fd.append('brief_template_slug', 'training_special');
+        fd.append('answers', JSON.stringify(singlePayload));
+        await onSubmitSingle(fd);
+      }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Gagal mengirim permintaan. Silakan coba lagi.');
+      setSubmitError(err instanceof Error ? err.message : 'Gagal mengirim permintaan.');
     } finally {
       setSubmitting(false);
     }
   };
 
   const trainingDisplay = trainingType === 'Lainnya' ? trainingCustom : trainingType;
+  const inputClass =
+    'w-full h-10 px-3 bg-white border border-[#DCE1E7] rounded-md text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F3D6E] focus:ring-2 focus:ring-[#0F3D6E]/10 transition-colors';
 
   if (reviewing) {
     return (
-      <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-sky-50 border border-sky-200">
-          <h3 className="text-sm font-semibold text-sky-900 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-sky-600" /> Ringkasan Brief Flyer Pelatihan K3
-          </h3>
-          <p className="text-xs text-slate-600 mt-1">Periksa kembali data sebelum dikirim ke tim DKV.</p>
+      <div className="space-y-6 slide-in">
+        <div className="pb-4 border-b border-[#DCE1E7]">
+          <h2 className="text-lg font-semibold text-[#111827]">Tinjau brief sebelum dikirim</h2>
+          <p className="text-sm text-[#4B5563] mt-1">
+            {multiMonth
+              ? `${months.length} tiket terpisah akan dibuat dalam satu batch untuk tim DKV.`
+              : '1 tiket akan dibuat dan masuk ke antrean tim DKV.'}
+          </p>
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs text-slate-700">
-          <p><span className="text-slate-500">Pemohon:</span> {requesterName} ({requesterEmail})</p>
-          <p><span className="text-slate-500">Dibutuhkan tanggal:</span> {dueDate || '-'}</p>
-          <p><span className="text-slate-500">Pelatihan:</span> {trainingDisplay} — {jp} JP / {days} hari</p>
-          <p><span className="text-slate-500">Metode:</span> {method}</p>
-          {method === 'Blended' ? (
-            <p><span className="text-slate-500">Jadwal:</span> Online ({datesOnline.join(', ')}) | Offline ({datesOffline.join(', ')})</p>
-          ) : (
-            <p><span className="text-slate-500">Jadwal:</span> {dates.join(', ')}</p>
+        <dl className="divide-y divide-[#EFF2F5] text-sm">
+          <div className="py-2.5 flex justify-between gap-4">
+            <dt className="text-[#6B7280]">Pemohon</dt>
+            <dd className="text-[#111827] font-medium text-right">{requesterName} ({requesterEmail})</dd>
+          </div>
+          <div className="py-2.5 flex justify-between gap-4">
+            <dt className="text-[#6B7280]">Pelatihan</dt>
+            <dd className="text-[#111827] font-medium text-right tabular">{trainingDisplay} ({jp} JP, {days} hari)</dd>
+          </div>
+          <div className="py-2.5 flex justify-between gap-4">
+            <dt className="text-[#6B7280]">Metode</dt>
+            <dd className="text-[#111827] font-medium">{method}</dd>
+          </div>
+          {method !== 'Online' && (
+            <div className="py-2.5 flex justify-between gap-4">
+              <dt className="text-[#6B7280]">Lokasi</dt>
+              <dd className="text-[#111827] font-medium text-right">{location}</dd>
+            </div>
           )}
-          {method !== 'Online' && <p><span className="text-slate-500">Lokasi:</span> {location}</p>}
-          <p><span className="text-slate-500">Logo klien:</span> {hasClientLogo ? (clientLogoFile?.name ?? 'Wajib') : 'Tidak'}</p>
-          <p><span className="text-slate-500">Foto utama:</span> {mainPhotoFile?.name ?? 'Opsional (tidak ada)'}</p>
-          <p><span className="text-slate-500">Makan siang:</span> {method === 'Online' ? 'Tidak (Online)' : effectiveLunch ? (method === 'Blended' ? 'Makan siang & coffee break 2x saat sesi offline' : 'Ya') : 'Tidak'}</p>
-          <p><span className="text-slate-500">CP di flyer:</span> {cpMode === 'Isi sendiri' ? cpText : 'Dikosongkan'}</p>
-        </div>
+          <div className="py-2.5">
+            <dt className="text-[#6B7280] mb-1.5">Jadwal dikirim</dt>
+            <dd className="space-y-1 tabular text-xs text-[#111827]">
+              {multiMonth ? (
+                months.map((m) => (
+                  <p key={m.monthKey}>
+                    <strong>{formatMonthLabel(m.monthKey)}:</strong>{' '}
+                    {method === 'Blended'
+                      ? `Online (${m.blended.online.join(', ')}) / Offline (${m.blended.offline.join(', ')})`
+                      : m.dates.join(', ')}
+                  </p>
+                ))
+              ) : (
+                <p>
+                  {method === 'Blended'
+                    ? `Online (${singleBlended.online.join(', ')}) / Offline (${singleBlended.offline.join(', ')})`
+                    : singleDates.join(', ')}
+                </p>
+              )}
+            </dd>
+          </div>
+          <div className="py-2.5 flex justify-between gap-4">
+            <dt className="text-[#6B7280]">CP di flyer</dt>
+            <dd className="text-[#111827] font-medium">{cpMode === 'Isi sendiri' ? cpText : 'Dikosongkan'}</dd>
+          </div>
+        </dl>
 
-        {daysMismatch && (
-          <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
-            <span>Jumlah tanggal dipilih ({selectedDayCount}) berbeda dari jumlah hari ({days}). Anda tetap dapat mengirim permintaan ini.</span>
+        {singleDaysMismatch && (
+          <div className="p-3 bg-[#FEF3C7] border border-[#F59E0B]/40 rounded-md text-xs text-[#92400E] flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>Jumlah tanggal dipilih ({singleSelectedCount}) berbeda dari jumlah hari ({days}). Pengiriman tetap dapat dilanjutkan.</span>
           </div>
         )}
 
         {submitError && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+          <div className="p-3 bg-[#FEF2F2] border border-[#FCA5A5] rounded-md text-xs text-[#B91C1C]">
             {submitError}
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <button
             type="button"
             onClick={() => setReviewing(false)}
             disabled={submitting}
-            className="flex-1 h-10 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm font-medium text-slate-300"
+            className="h-10 px-5 rounded-md border border-[#DCE1E7] bg-white text-sm font-medium text-[#374151] hover:bg-[#F6F7F9] transition-colors"
           >
-            Kembali Edit
+            Kembali ubah
           </button>
           <button
             type="button"
             onClick={handleConfirmSubmit}
             disabled={submitting}
-            className="flex-1 h-10 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 rounded-lg text-sm font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-60"
+            className="flex-1 h-10 px-5 rounded-md bg-[#0F3D6E] hover:bg-[#0B2E54] text-sm font-semibold text-white inline-flex items-center justify-center gap-2 disabled:opacity-60 transition-colors"
           >
-            {submitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Mengirim...</> : 'Kirim permintaan'}
+            {submitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Mengirim...</> : multiMonth ? `Kirim ${months.length} permintaan` : 'Kirim permintaan'}
           </button>
         </div>
       </div>
@@ -359,150 +399,159 @@ export function TrainingFlyerBriefForm({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-900 leading-relaxed">
-        Form ini hanya mengirim <strong>brief</strong> ke tim DKV (tidak membuat preview/export flyer). Item <em>Persyaratan peserta</em> hanya teks untuk dicetak — <strong>jangan upload KTP, ijazah, atau CV</strong>.
-      </div>
+    <div className="space-y-8">
+      <p className="text-xs text-[#4B5563] border-l-2 border-[#0F3D6E] pl-3 py-0.5 leading-relaxed">
+        Form ini hanya mengirim <strong>brief</strong> ke tim DKV (tidak membuat preview atau export flyer).
+        Daftar persyaratan peserta hanya teks untuk dicetak pada flyer, jadi jangan unggah KTP, ijazah, atau CV.
+      </p>
 
       {/* 1. Pemohon */}
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-white border-b border-white/[0.06] pb-1.5">1. Pemohon</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="px-3 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
-            <span className="text-slate-500 block">Nama pemohon</span>
-            <span className="text-slate-200 font-medium">{requesterName}</span>
+      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
+        <h3 className="text-sm font-semibold text-[#111827]">1. Pemohon</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+          <div>
+            <span className="block text-xs text-[#6B7280] mb-1">Nama pemohon</span>
+            <span className="text-[#111827] font-medium">{requesterName}</span>
           </div>
-          <div className="px-3 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
-            <span className="text-slate-500 block">Email</span>
-            <span className="text-slate-200 font-medium">{requesterEmail}</span>
+          <div>
+            <span className="block text-xs text-[#6B7280] mb-1">Email</span>
+            <span className="text-[#111827] font-medium">{requesterEmail}</span>
           </div>
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Flyer dibutuhkan tanggal</label>
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            className="w-full sm:w-60 h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white"
-          />
+          <div>
+            <label htmlFor="flyer-due-date" className="block text-xs text-[#6B7280] mb-1">
+              Flyer dibutuhkan tanggal
+            </label>
+            <input
+              id="flyer-due-date"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className={inputClass}
+            />
+          </div>
         </div>
       </section>
 
       {/* 2. Logo & Foto */}
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-white border-b border-white/[0.06] pb-1.5">2. Logo dan Foto</h3>
-        <label className="flex items-center gap-2 text-sm text-slate-300">
+      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
+        <h3 className="text-sm font-semibold text-[#111827]">2. Logo dan foto</h3>
+        <label className="inline-flex items-center gap-2 text-sm text-[#111827] cursor-pointer">
           <input
             type="checkbox"
             checked={hasClientLogo}
             onChange={(e) => setHasClientLogo(e.target.checked)}
-            className="rounded border-white/20"
+            className="w-4 h-4 accent-[#0F3D6E]"
           />
           Tambahkan logo klien
         </label>
-        {hasClientLogo && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {hasClientLogo && (
+            <div>
+              <label className="block text-xs text-[#4B5563] mb-1">Upload logo klien (PNG/JPG, maks 5 MB) *</label>
+              <input
+                type="file"
+                accept="image/png,image/jpeg"
+                onChange={(e) => setClientLogoFile(e.target.files?.[0] ?? null)}
+                className="w-full text-xs text-[#374151] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#B8CFE6] file:bg-[#EAF1F8] file:text-[#0F3D6E] file:font-medium hover:file:bg-[#DCE9F5]"
+              />
+              {fieldErrors.client_logo && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.client_logo}</p>}
+            </div>
+          )}
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Upload logo klien (PNG/JPG, maks 5 MB) *</label>
+            <label className="block text-xs text-[#4B5563] mb-1">Foto utama (opsional, PNG/JPG, maks 5 MB)</label>
             <input
               type="file"
               accept="image/png,image/jpeg"
-              onChange={(e) => setClientLogoFile(e.target.files?.[0] ?? null)}
-              className="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-sky-200 file:bg-sky-50 file:text-sky-700 file:font-medium hover:file:bg-sky-100"
+              onChange={(e) => setMainPhotoFile(e.target.files?.[0] ?? null)}
+              className="w-full text-xs text-[#374151] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#DCE1E7] file:bg-[#EFF2F5] file:text-[#374151] file:font-medium hover:file:bg-[#E2E7ED]"
             />
-            {fieldErrors.client_logo && <p className="text-xs text-red-400 mt-1">{fieldErrors.client_logo}</p>}
+            {fieldErrors.main_photo && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.main_photo}</p>}
           </div>
-        )}
-        <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Foto utama (opsional, PNG/JPG, maks 5 MB)</label>
-          <input
-            type="file"
-            accept="image/png,image/jpeg"
-            onChange={(e) => setMainPhotoFile(e.target.files?.[0] ?? null)}
-            className="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-slate-300 file:bg-slate-100 file:text-slate-700 file:font-medium hover:file:bg-slate-200"
-          />
-          {fieldErrors.main_photo && <p className="text-xs text-red-400 mt-1">{fieldErrors.main_photo}</p>}
         </div>
       </section>
 
       {/* 3. Pelatihan */}
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-white border-b border-white/[0.06] pb-1.5">3. Pelatihan</h3>
+      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
+        <h3 className="text-sm font-semibold text-[#111827]">3. Pelatihan</h3>
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Jenis pelatihan *</label>
+          <label className="block text-xs text-[#4B5563] mb-1">Jenis pelatihan *</label>
           <select
             value={trainingType}
             onChange={(e) => handleTrainingChange(e.target.value)}
-            className="w-full h-10 px-3 bg-[#1a2029] border border-white/10 rounded-lg text-sm text-white"
+            className={inputClass}
           >
-            <option value="">-- Pilih pelatihan ({courses.length} tersedia) --</option>
+            <option value="">Pilih pelatihan ({courses.length} tersedia)</option>
             <optgroup label="KEMNAKER">
               {groupedCourses.kemnaker.map((c) => (
-                <option key={c.id} value={c.name}>{c.name} ({c.jp} JP / {c.days} hari)</option>
+                <option key={c.id} value={c.name}>{c.name} ({c.jp} JP, {c.days} hari)</option>
               ))}
             </optgroup>
             <optgroup label="BNSP">
               {groupedCourses.bnsp.map((c) => (
-                <option key={c.id} value={c.name}>{c.name} ({c.jp} JP / {c.days} hari)</option>
+                <option key={c.id} value={c.name}>{c.name} ({c.jp} JP, {c.days} hari)</option>
               ))}
             </optgroup>
             <option value="Lainnya">Lainnya (isi manual)</option>
           </select>
-          {fieldErrors.training_type && <p className="text-xs text-red-400 mt-1">{fieldErrors.training_type}</p>}
+          {fieldErrors.training_type && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.training_type}</p>}
         </div>
 
         {trainingType === 'Lainnya' && (
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Nama pelatihan *</label>
+            <label className="block text-xs text-[#4B5563] mb-1">Nama pelatihan *</label>
             <input
               type="text"
               value={trainingCustom}
               onChange={(e) => setTrainingCustom(e.target.value)}
               placeholder="Contoh: Training K3 Khusus Klien"
-              className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white"
+              className={inputClass}
             />
-            {fieldErrors.training_custom && <p className="text-xs text-red-400 mt-1">{fieldErrors.training_custom}</p>}
+            {fieldErrors.training_custom && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.training_custom}</p>}
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4 max-w-sm">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">JP *</label>
-            <input
-              type="number"
-              min={1}
-              value={jp}
-              onChange={(e) => setJp(e.target.value)}
-              className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white"
-            />
-            {fieldErrors.jp && <p className="text-xs text-red-400 mt-1">{fieldErrors.jp}</p>}
+            <label className="block text-xs text-[#4B5563] mb-1">JP *</label>
+            <input type="number" min={1} value={jp} onChange={(e) => setJp(e.target.value)} className={`${inputClass} tabular`} />
+            {fieldErrors.jp && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.jp}</p>}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Jumlah hari *</label>
-            <input
-              type="number"
-              min={1}
-              value={days}
-              onChange={(e) => setDays(e.target.value)}
-              className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white"
-            />
-            {fieldErrors.days && <p className="text-xs text-red-400 mt-1">{fieldErrors.days}</p>}
+            <label className="block text-xs text-[#4B5563] mb-1">Jumlah hari *</label>
+            <input type="number" min={1} value={days} onChange={(e) => setDays(e.target.value)} className={`${inputClass} tabular`} />
+            {fieldErrors.days && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.days}</p>}
           </div>
         </div>
       </section>
 
       {/* 4. Metode, Jadwal & Lokasi */}
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-white border-b border-white/[0.06] pb-1.5">4. Metode, Jadwal & Lokasi</h3>
-        <div className="grid grid-cols-3 gap-2">
+      <section className="space-y-5 pb-6 border-b border-[#DCE1E7]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold text-[#111827]">4. Metode, jadwal, dan lokasi</h3>
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F3D6E] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={multiMonth}
+              onChange={(e) => setMultiMonth(e.target.checked)}
+              className="w-4 h-4 accent-[#0F3D6E]"
+            />
+            Ajukan untuk beberapa bulan sekaligus
+          </label>
+        </div>
+
+        {/* Connected underline segmented control */}
+        <div className="flex border-b border-[#DCE1E7] gap-6" role="tablist">
           {(['Classical', 'Online', 'Blended'] as Method[]).map((m) => (
             <button
               key={m}
               type="button"
+              role="tab"
+              aria-selected={method === m}
               onClick={() => setMethod(m)}
-              className={`h-10 rounded-lg text-xs font-semibold border transition-colors ${
+              className={`pb-2.5 text-sm font-medium border-b-2 transition-colors ${
                 method === m
-                  ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
-                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                  ? 'border-[#0F3D6E] text-[#0F3D6E] font-semibold'
+                  : 'border-transparent text-[#6B7280] hover:text-[#111827]'
               }`}
             >
               {m}
@@ -510,174 +559,198 @@ export function TrainingFlyerBriefForm({
           ))}
         </div>
 
-        {method === 'Blended' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DateListInput label="Tanggal online" dates={datesOnline} onChange={setDatesOnline} error={fieldErrors.dates_online} />
-            <DateListInput label="Tanggal offline" dates={datesOffline} onChange={setDatesOffline} error={fieldErrors.dates_offline} />
+        {multiMonth ? (
+          <div className="space-y-6">
+            {months.map((m, idx) => {
+              const selectedCount =
+                method === 'Blended'
+                  ? m.blended.online.length + m.blended.offline.length
+                  : m.dates.length;
+              return (
+                <div key={`${m.monthKey}-${idx}`} className="pb-5 border-b border-dashed border-[#DCE1E7] last:border-b-0">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-semibold text-[#111827] tabular">
+                      Tiket {idx + 1}: {formatMonthLabel(m.monthKey)} ({selectedCount} hari dipilih)
+                    </span>
+                    {months.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeMonth(idx)}
+                        className="inline-flex items-center gap-1 text-xs text-[#6B7280] hover:text-[#B91C1C]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Hapus bulan
+                      </button>
+                    )}
+                  </div>
+                  <MultiDateCalendar
+                    mode={method === 'Blended' ? 'blended' : 'single'}
+                    monthKey={m.monthKey}
+                    onMonthChange={(nextKey) => updateMonth(idx, { monthKey: nextKey })}
+                    dates={m.dates}
+                    onDatesChange={(nextDates) => updateMonth(idx, { dates: nextDates })}
+                    blended={m.blended}
+                    onBlendedChange={(nextBlended) => updateMonth(idx, { blended: nextBlended })}
+                    error={fieldErrors[`month_${idx}`]}
+                  />
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              onClick={addMonth}
+              disabled={months.length >= 12}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D6E] hover:underline disabled:opacity-40"
+            >
+              <Plus className="w-3.5 h-3.5" /> Tambah bulan berikutnya
+            </button>
           </div>
         ) : (
-          <DateListInput label="Tanggal pelatihan" dates={dates} onChange={setDates} error={fieldErrors.dates} />
+          <MultiDateCalendar
+            mode={method === 'Blended' ? 'blended' : 'single'}
+            monthKey={singleMonthKey}
+            onMonthChange={setSingleMonthKey}
+            dates={singleDates}
+            onDatesChange={setSingleDates}
+            blended={singleBlended}
+            onBlendedChange={setSingleBlended}
+            error={fieldErrors.schedule}
+          />
         )}
 
-        <p className="text-xs text-slate-400">Total tanggal dipilih: <strong className="text-white">{selectedDayCount}</strong> hari</p>
-        {daysMismatch && (
-          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" /> Jumlah tanggal dipilih ({selectedDayCount}) berbeda dari jumlah hari ({days}).
+        {singleDaysMismatch && (
+          <p className="text-xs text-[#92400E] bg-[#FEF3C7] border border-[#F59E0B]/40 rounded-md px-3 py-2 flex items-center gap-2">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            Jumlah tanggal dipilih ({singleSelectedCount}) berbeda dari jumlah hari ({days}).
           </p>
         )}
 
         {method !== 'Online' && (
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Lokasi (kota, tempat) *</label>
-            <input
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white"
-            />
-            {fieldErrors.location && <p className="text-xs text-red-400 mt-1">{fieldErrors.location}</p>}
+          <div className="max-w-md">
+            <label className="block text-xs text-[#4B5563] mb-1">Lokasi (kota, tempat) *</label>
+            <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} className={inputClass} />
+            {fieldErrors.location && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.location}</p>}
           </div>
         )}
       </section>
 
-      {/* 5. Persyaratan Peserta (dicetak di flyer) */}
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-white border-b border-white/[0.06] pb-1.5">
-          5. Persyaratan Peserta (teks pada flyer)
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* 5. Persyaratan Peserta */}
+      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
+        <h3 className="text-sm font-semibold text-[#111827]">5. Persyaratan peserta (teks pada flyer)</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Ijazah minimal *</label>
+            <label className="block text-xs text-[#4B5563] mb-1">Ijazah minimal *</label>
             <select
               value={diplomaLevel}
               onChange={(e) => setDiplomaLevel(e.target.value as 'SMP' | 'SMA' | 'D3' | 'S1')}
-              className="w-full h-10 px-3 bg-[#1a2029] border border-white/10 rounded-lg text-sm text-white"
+              className={inputClass}
             >
               {['SMP', 'SMA', 'D3', 'S1'].map((lvl) => <option key={lvl} value={lvl}>{lvl}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Jurusan (opsional)</label>
-            <input
-              type="text"
-              value={diplomaMajor}
-              onChange={(e) => setDiplomaMajor(e.target.value)}
-              className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white"
-            />
+            <label className="block text-xs text-[#4B5563] mb-1">Jurusan (opsional)</label>
+            <input type="text" value={diplomaMajor} onChange={(e) => setDiplomaMajor(e.target.value)} className={inputClass} />
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={excludeComputer} onChange={(e) => setExcludeComputer(e.target.checked)} /> Kecuali Teknik Komputer</label>
-          <input
-            type="text"
-            value={excludeOther}
-            onChange={(e) => setExcludeOther(e.target.value)}
-            placeholder="Kecuali lainnya..."
-            className="h-8 px-2.5 bg-white/5 border border-white/10 rounded-md text-xs text-white"
-          />
-          <label className="flex items-center gap-2"><input type="checkbox" checked={reqKtp} onChange={(e) => setReqKtp(e.target.checked)} /> Scan KTP</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={reqPhoto} onChange={(e) => setReqPhoto(e.target.checked)} /> Pasfoto</label>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6 text-sm text-[#374151]">
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={excludeComputer} onChange={(e) => setExcludeComputer(e.target.checked)} /> Kecuali Teknik Komputer</label>
+          <input type="text" value={excludeOther} onChange={(e) => setExcludeOther(e.target.value)} placeholder="Kecuali lainnya..." className="h-9 px-3 bg-white border border-[#DCE1E7] rounded-md text-xs text-[#111827]" />
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={reqKtp} onChange={(e) => setReqKtp(e.target.checked)} /> Scan KTP</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={reqPhoto} onChange={(e) => setReqPhoto(e.target.checked)} /> Pasfoto</label>
           {reqPhoto && (
-            <div className="sm:col-span-2 pl-5 flex items-center gap-3">
-              <span className="text-slate-400">Background pasfoto:</span>
+            <div className="sm:col-span-2 pl-6 flex items-center gap-4 text-xs text-[#4B5563]">
+              <span>Background pasfoto:</span>
               {(['Merah', 'Biru'] as const).map((bg) => (
-                <label key={bg} className="flex items-center gap-1">
-                  <input type="radio" name="photo_bg" checked={photoBackground === bg} onChange={() => setPhotoBackground(bg)} /> {bg}
+                <label key={bg} className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="photo_bg" className="accent-[#0F3D6E]" checked={photoBackground === bg} onChange={() => setPhotoBackground(bg)} /> {bg}
                 </label>
               ))}
             </div>
           )}
-          <label className="flex items-center gap-2"><input type="checkbox" checked={reqWorkLetter} onChange={(e) => setReqWorkLetter(e.target.checked)} /> Surat keterangan kerja</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={reqWorkLetter} onChange={(e) => setReqWorkLetter(e.target.checked)} /> Surat keterangan kerja</label>
           {reqWorkLetter && (
-            <label className="flex items-center gap-2 text-sky-700 font-medium"><input type="checkbox" checked={min2Years} onChange={(e) => setMin2Years(e.target.checked)} /> Minimal 2 tahun</label>
+            <label className="flex items-center gap-2 cursor-pointer text-[#0F3D6E] font-medium"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={min2Years} onChange={(e) => setMin2Years(e.target.checked)} /> Minimal 2 tahun</label>
           )}
-          <label className="flex items-center gap-2"><input type="checkbox" checked={reqStatement} onChange={(e) => setReqStatement(e.target.checked)} /> Surat pernyataan kesediaan (bermaterai)</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={reqCv} onChange={(e) => setReqCv(e.target.checked)} /> Curriculum vitae</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={reqHealth} onChange={(e) => setReqHealth(e.target.checked)} /> Surat keterangan sehat</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={safetyShoes} onChange={(e) => setSafetyShoes(e.target.checked)} /> Safety shoes</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={safetyHelmet} onChange={(e) => setSafetyHelmet(e.target.checked)} /> Safety helmet</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={phone} onChange={(e) => setPhone(e.target.checked)} /> Handphone untuk absensi</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={laptop} onChange={(e) => setLaptop(e.target.checked)} /> Laptop</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={reqStatement} onChange={(e) => setReqStatement(e.target.checked)} /> Surat pernyataan kesediaan (bermaterai)</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={reqCv} onChange={(e) => setReqCv(e.target.checked)} /> Curriculum vitae</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={reqHealth} onChange={(e) => setReqHealth(e.target.checked)} /> Surat keterangan sehat</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={safetyShoes} onChange={(e) => setSafetyShoes(e.target.checked)} /> Safety shoes</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={safetyHelmet} onChange={(e) => setSafetyHelmet(e.target.checked)} /> Safety helmet</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={phone} onChange={(e) => setPhone(e.target.checked)} /> Handphone untuk absensi</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={laptop} onChange={(e) => setLaptop(e.target.checked)} /> Laptop</label>
         </div>
       </section>
 
       {/* 6. Fasilitas & Sertifikat */}
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-white border-b border-white/[0.06] pb-1.5">6. Fasilitas & Sertifikat</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={emodul} onChange={(e) => setEmodul(e.target.checked)} /> E-Modul</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={ebahanPresentasi} onChange={(e) => setEbahanPresentasi(e.target.checked)} /> E-Bahan Presentasi</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={pinAhliK3} onChange={(e) => setPinAhliK3(e.target.checked)} /> Pin Ahli K3</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={trainingKitSouvenir} onChange={(e) => setTrainingKitSouvenir(e.target.checked)} /> Training Kit & Souvenir</label>
-          <label className={`flex items-center gap-2 sm:col-span-2 ${method === 'Online' ? 'opacity-50' : ''}`}>
-            <input
-              type="checkbox"
-              checked={effectiveLunch}
-              disabled={method === 'Online'}
-              onChange={(e) => setSavedLunchChoice(e.target.checked)}
-            />
-            {method === 'Blended'
-              ? 'Makan siang & coffee break 2x saat sesi offline'
-              : 'Makan siang & coffee break'}
+      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
+        <h3 className="text-sm font-semibold text-[#111827]">6. Fasilitas dan sertifikat</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6 text-sm text-[#374151]">
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={emodul} onChange={(e) => setEmodul(e.target.checked)} /> E-Modul</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={ebahanPresentasi} onChange={(e) => setEbahanPresentasi(e.target.checked)} /> E-Bahan Presentasi</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={pinAhliK3} onChange={(e) => setPinAhliK3(e.target.checked)} /> Pin Ahli K3</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={trainingKitSouvenir} onChange={(e) => setTrainingKitSouvenir(e.target.checked)} /> Training Kit &amp; Souvenir</label>
+          <label className={`flex items-center gap-2 sm:col-span-2 ${method === 'Online' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
+            <input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={effectiveLunch} disabled={method === 'Online'} onChange={(e) => setSavedLunchChoice(e.target.checked)} />
+            {method === 'Blended' ? 'Makan siang & coffee break 2x saat sesi offline' : 'Makan siang & coffee break'}
           </label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={sertifikat} onChange={(e) => setSertifikat(e.target.checked)} /> Sertifikat</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={skp} onChange={(e) => setSkp(e.target.checked)} /> SKP</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={lisensi} onChange={(e) => setLisensi(e.target.checked)} /> Lisensi</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={esertifikat} onChange={(e) => setEsertifikat(e.target.checked)} /> E-Sertifikat</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={sertifikat} onChange={(e) => setSertifikat(e.target.checked)} /> Sertifikat</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={skp} onChange={(e) => setSkp(e.target.checked)} /> SKP</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={lisensi} onChange={(e) => setLisensi(e.target.checked)} /> Lisensi</label>
+          <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#0F3D6E]" checked={esertifikat} onChange={(e) => setEsertifikat(e.target.checked)} /> E-Sertifikat</label>
         </div>
       </section>
 
       {/* 7. Kontak & Catatan */}
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-white border-b border-white/[0.06] pb-1.5">7. Kontak & Catatan</h3>
-        <div className="flex gap-4 text-xs text-slate-300">
+      <section className="space-y-4">
+        <h3 className="text-sm font-semibold text-[#111827]">7. Kontak dan catatan</h3>
+        <div className="flex gap-6 text-sm text-[#374151]">
           {(['Dikosongkan', 'Isi sendiri'] as const).map((m) => (
-            <label key={m} className="flex items-center gap-1.5">
-              <input type="radio" name="cp_mode" checked={cpMode === m} onChange={() => setCpMode(m)} /> {m}
+            <label key={m} className="inline-flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="cp_mode" className="accent-[#0F3D6E]" checked={cpMode === m} onChange={() => setCpMode(m)} /> {m}
             </label>
           ))}
         </div>
         {cpMode === 'Isi sendiri' && (
-          <div>
+          <div className="max-w-md">
             <input
               type="text"
               value={cpText}
               onChange={(e) => setCpText(e.target.value)}
-              placeholder="Nama dan nomor WhatsApp (misal: Budi - 08123456789)"
-              className="w-full h-10 px-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white"
+              placeholder="Nama dan nomor WhatsApp (contoh: Budi - 08123456789)"
+              className={inputClass}
             />
-            {fieldErrors.cp_text && <p className="text-xs text-red-400 mt-1">{fieldErrors.cp_text}</p>}
+            {fieldErrors.cp_text && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.cp_text}</p>}
           </div>
         )}
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Info tambahan</label>
+          <label className="block text-xs text-[#4B5563] mb-1">Info tambahan</label>
           <textarea
             value={extraInfo}
             onChange={(e) => setExtraInfo(e.target.value)}
             rows={3}
             placeholder="Catatan warna, referensi, atau permintaan khusus..."
-            className="w-full p-3 bg-white/5 border border-white/10 rounded-lg text-sm text-white resize-none"
+            className="w-full p-3 bg-white border border-[#DCE1E7] rounded-md text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F3D6E] focus:ring-2 focus:ring-[#0F3D6E]/10 resize-none"
           />
         </div>
       </section>
 
-      <div className="flex flex-col sm:flex-row gap-2 pt-2">
+      <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-[#DCE1E7]">
         <button
           type="button"
           onClick={onCancel}
-          className="h-11 px-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm text-slate-300"
+          className="h-10 px-5 rounded-md border border-[#DCE1E7] bg-white text-sm font-medium text-[#374151] hover:bg-[#F6F7F9] transition-colors"
         >
           Batal
         </button>
         <button
           type="button"
           onClick={() => { if (validateVisible()) setReviewing(true); }}
-          className="flex-1 h-11 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 rounded-lg text-sm font-semibold text-white"
+          className="flex-1 h-10 px-5 rounded-md bg-[#0F3D6E] hover:bg-[#0B2E54] text-sm font-semibold text-white transition-colors"
         >
-          Tinjau Permintaan
+          Tinjau permintaan
         </button>
       </div>
     </div>
   );
 }
-

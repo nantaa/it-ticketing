@@ -9,6 +9,7 @@ import {
   smallint,
   text,
   timestamp,
+  uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
 
@@ -107,6 +108,8 @@ export const tickets = pgTable('tickets', {
     onDelete: 'set null',
   }),
   briefVersion: smallint('brief_version'),
+  batchId: uuid('batch_id'),
+  scheduleMonth: varchar('schedule_month', { length: 7 }),
   source: sourceEnum('source').notNull().default('web'),
   userId: integer('user_id')
     .notNull()
