@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/db';
 import { ticketBriefs, tickets } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
+import { parsePositiveIntId } from '@/lib/ticket-serializer';
 
 export async function GET(
   _request: Request,
@@ -12,7 +13,10 @@ export async function GET(
   if (!user) return NextResponse.json({ message: 'Unauthorized.' }, { status: 401 });
 
   const { id } = await context.params;
-  const ticketId = Number(id);
+  const ticketId = parsePositiveIntId(id);
+  if (!ticketId) {
+    return NextResponse.json({ message: 'Invalid ticket ID.' }, { status: 400 });
+  }
   const db = getDb();
 
   const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);

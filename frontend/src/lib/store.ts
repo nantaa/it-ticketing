@@ -47,6 +47,7 @@ export const useAuthStore = create<AuthState>()(
 interface NotificationState {
   notifications: Notification[];
   unreadCount: number;
+  setNotifications: (items: Notification[], unreadCount?: number) => void;
   addNotification: (n: Notification) => void;
   markRead: (id: number) => void;
   markAllRead: () => void;
@@ -55,6 +56,14 @@ interface NotificationState {
 export const useNotificationStore = create<NotificationState>((set) => ({
   notifications: [],
   unreadCount: 0,
+  setNotifications: (items, unreadCount) =>
+    set({
+      notifications: items,
+      unreadCount:
+        typeof unreadCount === 'number'
+          ? unreadCount
+          : items.filter((n) => !n.read_at).length,
+    }),
   addNotification: (n) =>
     set((state) => ({
       notifications: [n, ...state.notifications],

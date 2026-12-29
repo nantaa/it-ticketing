@@ -1,8 +1,10 @@
-import { desc } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/db';
-import { tickets } from '@/db/schema';
+import { slaRules, tickets } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
+import { computeReportMetrics, serializeTicket } from '@/lib/ticket-serializer';
+import type { TicketPriority } from '@/lib/types';
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -10,13 +12,13 @@ export async function GET() {
   if (user.role === 'user') return NextResponse.json({ message: 'Forbidden.' }, { status: 403 });
 
   const db = getDb();
-  const all = await db.select().from(tickets).orderBy(desc(tickets.createdAt));
+  const [all, rules] = await Promise.all([
+    db.select().from(tickets).orderBy(desc(tickets.createdAt)),
+    db.select().from(slaRules).where(eq(slaRules.isActive, true)),
+  ]);
 
-  const todayStr = new Date().toISOString().slice(0, 10);
   const byPriority = { low: 0, medium: 0, high: 0, critical: 0 };
   const byStatus = { open: 0, in_progress: 0, resolved: 0, closed: 0 };
-
-  let resolvedToday = 0;
 
   for (const t of all) {
     byPriority[t.priority] = (byPriority[t.priority] ?? 0) + 1;
@@ -25,24 +27,33 @@ export async function GET() {
       byStatus.in_progress += 1;
     } else if (t.status === 'resolved') {
       byStatus.resolved += 1;
-      if (t.resolvedAt && t.resolvedAt.toISOString().slice(0, 10) === todayStr) {
-        resolvedToday += 1;
-      }
     } else if (t.status === 'closed') {
       byStatus.closed += 1;
     }
   }
 
+  const slaMap = new Map<TicketPriority, number>(
+    rules.map((r) => [r.priority as TicketPriority, r.resolutionTimeMinutes])
+  );
+  const metrics = computeReportMetrics(
+    all.map((t) => ({
+      priority: t.priority,
+      status: t.status,
+      createdAt: t.createdAt,
+      resolvedAt: t.resolvedAt,
+    })),
+    slaMap
+  );
+
   return NextResponse.json({
     total_tickets: all.length,
     open_tickets: byStatus.open,
     in_progress_tickets: byStatus.in_progress,
-    resolved_today: resolvedToday,
-    avg_resolution_hours: 0,
-    sla_breaches: 0,
+    resolved_today: metrics.resolvedToday,
+    avg_resolution_hours: metrics.avgResolutionHours,
+    sla_breaches: metrics.slaBreaches,
     tickets_by_priority: byPriority,
     tickets_by_status: byStatus,
-    recent_tickets: all.slice(0, 5),
+    recent_tickets: all.slice(0, 5).map((t) => serializeTicket(t)),
   });
 }
-

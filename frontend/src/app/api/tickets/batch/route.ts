@@ -13,6 +13,7 @@ import {
   trainingCourses,
 } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
+import { notifyStaff } from '@/lib/notifications';
 import { derivePriorityFromDepartment } from '@/lib/queue';
 import { recomputeQueueInDb } from '@/lib/queue-db';
 import { processTrainingFlyer } from '@/lib/training-flyer';
@@ -41,8 +42,12 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const answersStr = form.get('answers');
     const monthsStr = form.get('months');
-    if (typeof answersStr === 'string') baseAnswers = JSON.parse(answersStr);
-    if (typeof monthsStr === 'string') months = JSON.parse(monthsStr);
+    try {
+      if (typeof answersStr === 'string') baseAnswers = JSON.parse(answersStr);
+      if (typeof monthsStr === 'string') months = JSON.parse(monthsStr);
+    } catch {
+      return NextResponse.json({ message: 'Format JSON answers atau months tidak valid.' }, { status: 422 });
+    }
     const logo = form.get('client_logo');
     if (logo instanceof File && logo.size > 0) clientLogoFile = logo;
     const photo = form.get('main_photo');
@@ -132,6 +137,14 @@ export async function POST(request: Request) {
     processedMonths.push({ monthKey: entry.monthKey, result });
   }
 
+  // Check Blob config BEFORE inserting any ticket
+  if ((clientLogoFile || mainPhotoFile) && !process.env.BLOB_READ_WRITE_TOKEN) {
+    return NextResponse.json(
+      { message: 'Penyimpanan file belum dikonfigurasi (BLOB_READ_WRITE_TOKEN).' },
+      { status: 503 }
+    );
+  }
+
   // Upload shared images once to Vercel Blob
   const uploadedFiles: Array<{ fieldKey: string; name: string; url: string; type: string; size: number }> = [];
   const batchId = crypto.randomUUID();
@@ -163,7 +176,8 @@ export async function POST(request: Request) {
 
   for (let i = 0; i < processedMonths.length; i += 1) {
     const { monthKey, result } = processedMonths[i];
-    const ticketNumber = `DLT-${Date.now().toString().slice(-6)}-${i + 1}${Math.floor(1 + Math.random() * 8)}`;
+    const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+    const ticketNumber = `DLT-${Date.now().toString().slice(-6)}-${i + 1}${suffix.slice(0, 3)}`;
 
     const [created] = await db
       .insert(tickets)
@@ -230,6 +244,16 @@ export async function POST(request: Request) {
 
   const queueItems = await recomputeQueueInDb('dkv');
   const createdTickets = queueItems.filter((item) => createdIds.includes(item.id));
+
+  await notifyStaff(
+    {
+      ticketId: createdIds[0] ?? null,
+      title: `Batch flyer (${createdTickets.length} bulan)`,
+      body: `${user.name} mengirim ${createdTickets.length} tiket jadwal pelatihan.`,
+      type: 'ticket_created',
+    },
+    user.id
+  );
 
   return NextResponse.json(
     {

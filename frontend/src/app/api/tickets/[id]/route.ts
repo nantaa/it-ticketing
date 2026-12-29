@@ -14,12 +14,12 @@ import {
 import { getCurrentUser } from '@/lib/auth';
 import { recomputeQueueInDb } from '@/lib/queue-db';
 import { canDeleteTicket, canUpdateTicket, canViewTicket } from '@/lib/ticket-access';
+import { parsePositiveIntId, serializeTicket } from '@/lib/ticket-serializer';
 
 const updateTicketSchema = z.object({
   title: z.string().min(2).max(255).optional(),
   description: z.string().min(1).optional(),
   category_id: z.number().int().positive().nullable().optional(),
-  priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
 });
 
 export async function GET(
@@ -30,8 +30,8 @@ export async function GET(
   if (!me) return NextResponse.json({ message: 'Unauthorized.' }, { status: 401 });
 
   const { id } = await context.params;
-  const ticketId = Number(id);
-  if (!Number.isInteger(ticketId) || ticketId <= 0) {
+  const ticketId = parsePositiveIntId(id);
+  if (!ticketId) {
     return NextResponse.json({ message: 'Invalid ticket ID.' }, { status: 400 });
   }
 
@@ -129,8 +129,17 @@ export async function PUT(
   }
 
   const { id } = await context.params;
-  const ticketId = Number(id);
-  const body = await request.json().catch(() => null);
+  const ticketId = parsePositiveIntId(id);
+  if (!ticketId) {
+    return NextResponse.json({ message: 'Invalid ticket ID.' }, { status: 400 });
+  }
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (body && 'priority' in body) {
+    return NextResponse.json(
+      { message: 'Gunakan /api/tickets/[id]/reorder dengan alasan wajib untuk mengubah prioritas.' },
+      { status: 422 }
+    );
+  }
   const parsed = updateTicketSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ message: 'Invalid update payload.' }, { status: 422 });
@@ -141,7 +150,6 @@ export async function PUT(
   if (parsed.data.title !== undefined) updates.title = parsed.data.title;
   if (parsed.data.description !== undefined) updates.description = parsed.data.description;
   if (parsed.data.category_id !== undefined) updates.categoryId = parsed.data.category_id;
-  if (parsed.data.priority !== undefined) updates.priority = parsed.data.priority;
 
   const [updated] = await db
     .update(tickets)
@@ -151,7 +159,7 @@ export async function PUT(
   if (!updated) return NextResponse.json({ message: 'Ticket not found.' }, { status: 404 });
 
   await recomputeQueueInDb(updated.serviceType);
-  return NextResponse.json(updated);
+  return NextResponse.json(serializeTicket(updated));
 }
 
 export async function DELETE(
@@ -165,7 +173,10 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
-  const ticketId = Number(id);
+  const ticketId = parsePositiveIntId(id);
+  if (!ticketId) {
+    return NextResponse.json({ message: 'Invalid ticket ID.' }, { status: 400 });
+  }
   const db = getDb();
   const [deleted] = await db.delete(tickets).where(eq(tickets.id, ticketId)).returning();
   if (!deleted) return NextResponse.json({ message: 'Ticket not found.' }, { status: 404 });

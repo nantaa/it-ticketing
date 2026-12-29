@@ -192,3 +192,16 @@ export const slaRules = pgTable('sla_rules', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
 
+export const notifications = pgTable('notifications', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  ticketId: integer('ticket_id').references(() => tickets.id, { onDelete: 'cascade' }),
+  title: varchar('title', { length: 160 }).notNull(),
+  body: text('body').notNull(),
+  type: varchar('type', { length: 40 }).notNull().default('ticket'),
+  isRead: boolean('is_read').notNull().default(false),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+

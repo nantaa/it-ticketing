@@ -4,8 +4,10 @@ import { z } from 'zod';
 import { getDb } from '@/db';
 import { ticketLogs, tickets, users } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
+import { notifyUser } from '@/lib/notifications';
 import { recomputeQueueInDb } from '@/lib/queue-db';
 import { canUpdateTicket } from '@/lib/ticket-access';
+import { parsePositiveIntId, serializeTicket } from '@/lib/ticket-serializer';
 
 const assignSchema = z.object({
   agent_id: z.number().int().positive(),
@@ -28,7 +30,10 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const ticketId = Number(id);
+  const ticketId = parsePositiveIntId(id);
+  if (!ticketId) {
+    return NextResponse.json({ message: 'Invalid ticket ID.' }, { status: 400 });
+  }
   const db = getDb();
 
   const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);
@@ -63,6 +68,24 @@ export async function POST(
 
   await recomputeQueueInDb(ticket.serviceType);
   const [fresh] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);
-  return NextResponse.json(fresh);
+
+  if (agent.id !== me.id) {
+    await notifyUser({
+      userId: agent.id,
+      ticketId: ticket.id,
+      title: `Tiket ditugaskan: ${ticket.ticketNumber}`,
+      body: `${me.name} menugaskan tiket "${ticket.title}" kepada Anda.`,
+      type: 'assigned',
+    });
+  }
+  await notifyUser({
+    userId: ticket.userId,
+    ticketId: ticket.id,
+    title: `Tiket ${ticket.ticketNumber} ditangani`,
+    body: `${agent.name} ditugaskan untuk menangani permintaan Anda.`,
+    type: 'assigned',
+  });
+
+  return NextResponse.json(serializeTicket(fresh));
 }
 

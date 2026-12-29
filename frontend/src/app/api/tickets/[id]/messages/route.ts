@@ -4,11 +4,13 @@ import { z } from 'zod';
 import { getDb } from '@/db';
 import { ticketMessages, tickets, users } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
+import { notifyStaff, notifyUser } from '@/lib/notifications';
 import {
   canPostInternalNote,
   canViewTicket,
   filterVisibleMessages,
 } from '@/lib/ticket-access';
+import { parsePositiveIntId } from '@/lib/ticket-serializer';
 
 const messageSchema = z.object({
   body: z.string().min(1).max(5000),
@@ -23,7 +25,10 @@ export async function GET(
   if (!me) return NextResponse.json({ message: 'Unauthorized.' }, { status: 401 });
 
   const { id } = await context.params;
-  const ticketId = Number(id);
+  const ticketId = parsePositiveIntId(id);
+  if (!ticketId) {
+    return NextResponse.json({ message: 'Invalid ticket ID.' }, { status: 400 });
+  }
   const db = getDb();
 
   const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);
@@ -78,7 +83,10 @@ export async function POST(
   if (!me) return NextResponse.json({ message: 'Unauthorized.' }, { status: 401 });
 
   const { id } = await context.params;
-  const ticketId = Number(id);
+  const ticketId = parsePositiveIntId(id);
+  if (!ticketId) {
+    return NextResponse.json({ message: 'Invalid ticket ID.' }, { status: 400 });
+  }
   const db = getDb();
 
   const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);
@@ -110,6 +118,38 @@ export async function POST(
       source: 'web',
     })
     .returning();
+
+  if (!parsed.data.is_internal) {
+    if (me.role === 'user') {
+      if (ticket.assignedAgentId) {
+        await notifyUser({
+          userId: ticket.assignedAgentId,
+          ticketId: ticket.id,
+          title: `Balasan baru di ${ticket.ticketNumber}`,
+          body: `${me.name}: ${parsed.data.body.trim().slice(0, 120)}`,
+          type: 'reply',
+        });
+      } else {
+        await notifyStaff(
+          {
+            ticketId: ticket.id,
+            title: `Balasan baru di ${ticket.ticketNumber}`,
+            body: `${me.name}: ${parsed.data.body.trim().slice(0, 120)}`,
+            type: 'reply',
+          },
+          me.id
+        );
+      }
+    } else if (ticket.userId !== me.id) {
+      await notifyUser({
+        userId: ticket.userId,
+        ticketId: ticket.id,
+        title: `Balasan tim di ${ticket.ticketNumber}`,
+        body: `${me.name}: ${parsed.data.body.trim().slice(0, 120)}`,
+        type: 'reply',
+      });
+    }
+  }
 
   return NextResponse.json(
     {

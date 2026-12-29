@@ -6,9 +6,10 @@ import { Loader2, Plus } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthGuard } from '@/components/layout/auth-guard';
 import { TicketStatusBadge, PriorityBadge } from '@/components/ui/badges';
+import { TicketFilters } from '@/components/tickets/ticket-filters';
 import { api } from '@/lib/api';
 import { timeAgo } from '@/lib/utils';
-import type { PaginatedResponse, Ticket } from '@/lib/types';
+import type { PaginatedResponse, Ticket, TicketPriority, TicketStatus } from '@/lib/types';
 
 export default function TicketsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -16,6 +17,11 @@ export default function TicketsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [serviceFilter, setServiceFilter] = useState<'' | 'it' | 'uiux' | 'dkv'>('');
+  const [filters, setFilters] = useState<{
+    status: TicketStatus | '';
+    priority: TicketPriority | '';
+    search: string;
+  }>({ status: '', priority: '', search: '' });
 
   const fetchTickets = useCallback(async () => {
     setLoading(true);
@@ -23,6 +29,9 @@ export default function TicketsPage() {
     try {
       const params: Record<string, string> = {};
       if (serviceFilter) params.service_type = serviceFilter;
+      if (filters.status) params.status = filters.status;
+      if (filters.priority) params.priority = filters.priority;
+      if (filters.search.trim()) params.search = filters.search.trim();
       const data = (await api.tickets.list(params)) as PaginatedResponse<Ticket>;
       setTickets(data.data ?? []);
       setTotal(data.total ?? 0);
@@ -31,7 +40,7 @@ export default function TicketsPage() {
     } finally {
       setLoading(false);
     }
-  }, [serviceFilter]);
+  }, [serviceFilter, filters]);
 
   useEffect(() => {
     fetchTickets();
@@ -56,28 +65,31 @@ export default function TicketsPage() {
             </Link>
           </div>
 
-          <div className="flex border-b border-[#DCE1E7] gap-6" role="tablist">
-            {[
-              { key: '' as const, label: 'Semua' },
-              { key: 'it' as const, label: 'IT Support' },
-              { key: 'uiux' as const, label: 'UI / UX' },
-              { key: 'dkv' as const, label: 'DKV (Design)' },
-            ].map((tab) => (
-              <button
-                key={tab.key || 'all'}
-                type="button"
-                role="tab"
-                aria-selected={serviceFilter === tab.key}
-                onClick={() => setServiceFilter(tab.key)}
-                className={`pb-2.5 text-sm font-medium border-b-2 transition-colors ${
-                  serviceFilter === tab.key
-                    ? 'border-[#0F3D6E] text-[#0F3D6E] font-semibold'
-                    : 'border-transparent text-[#6B7280] hover:text-[#111827]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#DCE1E7] pb-3">
+            <div className="flex gap-6" role="tablist">
+              {[
+                { key: '' as const, label: 'Semua' },
+                { key: 'it' as const, label: 'IT Support' },
+                { key: 'uiux' as const, label: 'UI / UX' },
+                { key: 'dkv' as const, label: 'DKV (Design)' },
+              ].map((tab) => (
+                <button
+                  key={tab.key || 'all'}
+                  type="button"
+                  role="tab"
+                  aria-selected={serviceFilter === tab.key}
+                  onClick={() => setServiceFilter(tab.key)}
+                  className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
+                    serviceFilter === tab.key
+                      ? 'border-[#0F3D6E] text-[#0F3D6E] font-semibold'
+                      : 'border-transparent text-[#6B7280] hover:text-[#111827]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <TicketFilters filters={filters} onChange={setFilters} />
           </div>
 
           {error && (

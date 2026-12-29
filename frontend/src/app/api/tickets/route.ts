@@ -1,20 +1,25 @@
+import crypto from 'crypto';
 import { put } from '@vercel/blob';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/db';
 import {
   briefTemplates,
+  categories,
   ticketAttachments,
   ticketBriefs,
   ticketLogs,
   ticketMessages,
   tickets,
   trainingCourses,
+  users,
 } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
 import { buildBriefSummary, validateBriefSchema, type BriefSchema } from '@/lib/brief-validator';
+import { notifyStaff } from '@/lib/notifications';
 import { derivePriorityFromDepartment, type ServiceTrack } from '@/lib/queue';
 import { recomputeQueueInDb } from '@/lib/queue-db';
+import { parseTicketListParams, serializeTicket } from '@/lib/ticket-serializer';
 import { processTrainingFlyer } from '@/lib/training-flyer';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -24,30 +29,80 @@ export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ message: 'Unauthorized.' }, { status: 401 });
 
-  const serviceType = request.nextUrl.searchParams.get('service_type');
+  const params = parseTicketListParams(request.nextUrl.searchParams);
   const db = getDb();
 
   const conditions = [];
   if (user.role === 'user') conditions.push(eq(tickets.userId, user.id));
-  if (serviceType === 'it' || serviceType === 'uiux' || serviceType === 'dkv') {
-    conditions.push(eq(tickets.serviceType, serviceType));
+  if (params.serviceType) conditions.push(eq(tickets.serviceType, params.serviceType));
+  if (params.status) conditions.push(eq(tickets.status, params.status));
+  if (params.priority) conditions.push(eq(tickets.priority, params.priority));
+  if (params.search) {
+    const pattern = `%${params.search}%`;
+    conditions.push(or(ilike(tickets.title, pattern), ilike(tickets.ticketNumber, pattern)));
   }
 
-  const rows = await db
-    .select()
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  const [{ total }] = await db
+    .select({ total: count() })
     .from(tickets)
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .where(whereClause);
+
+  const offset = (params.page - 1) * params.perPage;
+  const rows = await db
+    .select({
+      ticket: tickets,
+      categoryName: categories.name,
+      agentName: users.name,
+    })
+    .from(tickets)
+    .leftJoin(categories, eq(tickets.categoryId, categories.id))
+    .leftJoin(users, eq(tickets.assignedAgentId, users.id))
+    .where(whereClause)
     .orderBy(desc(tickets.createdAt))
-    .limit(50);
+    .limit(params.perPage)
+    .offset(offset);
+
+  const ticketIds = rows.map((r) => r.ticket.id);
+  const msgCountMap = new Map<number, number>();
+  if (ticketIds.length > 0) {
+    const msgCounts = await db
+      .select({
+        ticketId: ticketMessages.ticketId,
+        cnt: sql<number>`count(*)::int`,
+      })
+      .from(ticketMessages)
+      .where(
+        user.role === 'user'
+          ? and(inArray(ticketMessages.ticketId, ticketIds), eq(ticketMessages.isInternal, false))
+          : inArray(ticketMessages.ticketId, ticketIds)
+      )
+      .groupBy(ticketMessages.ticketId);
+    for (const mc of msgCounts) {
+      msgCountMap.set(mc.ticketId, Number(mc.cnt));
+    }
+  }
+
+  const serialized = rows.map((r) =>
+    serializeTicket({
+      ...r.ticket,
+      category: r.ticket.categoryId && r.categoryName ? { id: r.ticket.categoryId, name: r.categoryName } : null,
+      assignedAgent: r.ticket.assignedAgentId && r.agentName ? { id: r.ticket.assignedAgentId, name: r.agentName } : null,
+      messagesCount: msgCountMap.get(r.ticket.id) ?? 0,
+    })
+  );
+
+  const totalNum = Number(total);
+  const lastPage = Math.max(1, Math.ceil(totalNum / params.perPage));
 
   return NextResponse.json({
-    data: rows,
-    current_page: 1,
-    last_page: 1,
-    per_page: 50,
-    total: rows.length,
-    from: rows.length > 0 ? 1 : 0,
-    to: rows.length,
+    data: serialized,
+    current_page: params.page,
+    last_page: lastPage,
+    per_page: params.perPage,
+    total: totalNum,
+    from: totalNum > 0 ? offset + 1 : 0,
+    to: totalNum > 0 ? offset + serialized.length : 0,
   });
 }
 
@@ -198,7 +253,16 @@ export async function POST(request: Request) {
     }
   }
 
-  const ticketNumber = `DLT-${Date.now().toString().slice(-6)}-${Math.floor(10 + Math.random() * 89)}`;
+  const hasUploads = Boolean(clientLogoFile || mainPhotoFile);
+  if (hasUploads && !process.env.BLOB_READ_WRITE_TOKEN) {
+    return NextResponse.json(
+      { message: 'Penyimpanan file belum dikonfigurasi (BLOB_READ_WRITE_TOKEN).' },
+      { status: 503 }
+    );
+  }
+
+  const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+  const ticketNumber = `DLT-${Date.now().toString().slice(-6)}-${suffix}`;
 
   const [created] = await db
     .insert(tickets)
@@ -270,9 +334,19 @@ export async function POST(request: Request) {
   await recomputeQueueInDb(serviceType);
   const [fresh] = await db.select().from(tickets).where(eq(tickets.id, created.id)).limit(1);
 
+  await notifyStaff(
+    {
+      ticketId: fresh.id,
+      title: `Tiket baru ${fresh.ticketNumber}`,
+      body: `${user.name} mengajukan: ${fresh.title}`,
+      type: 'ticket_created',
+    },
+    user.id
+  );
+
   return NextResponse.json(
     {
-      ...fresh,
+      ...serializeTicket(fresh),
       ...(warnings.length > 0 ? { warnings } : {}),
     },
     { status: 201 }

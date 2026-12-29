@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { getDb } from '@/db';
 import { ticketLogs, tickets } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
+import { notifyUser } from '@/lib/notifications';
 import { recomputeQueueInDb } from '@/lib/queue-db';
+import { parsePositiveIntId, serializeTicket } from '@/lib/ticket-serializer';
 
 const statusSchema = z.object({
   status: z.enum([
@@ -33,7 +35,10 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const ticketId = Number(id);
+  const ticketId = parsePositiveIntId(id);
+  if (!ticketId) {
+    return NextResponse.json({ message: 'Invalid ticket ID.' }, { status: 400 });
+  }
   const db = getDb();
 
   const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);
@@ -60,6 +65,16 @@ export async function POST(
   await recomputeQueueInDb(ticket.serviceType);
   const [fresh] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);
 
-  return NextResponse.json(fresh);
+  if (ticket.status !== parsed.data.status) {
+    await notifyUser({
+      userId: ticket.userId,
+      ticketId: ticket.id,
+      title: `Status tiket ${ticket.ticketNumber} berubah`,
+      body: `Status diperbarui dari ${ticket.status} menjadi ${parsed.data.status}.`,
+      type: 'status_changed',
+    });
+  }
+
+  return NextResponse.json(serializeTicket(fresh));
 }
 
