@@ -69,7 +69,7 @@ function DateListInput({
           {dates.map((d) => (
             <span
               key={d}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 border border-sky-500/30 text-xs text-sky-300"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-50 border border-sky-200 text-xs font-medium text-sky-800"
             >
               {d}
               <button
@@ -299,14 +299,14 @@ export function TrainingFlyerBriefForm({
   if (reviewing) {
     return (
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-sky-500/10 border border-sky-500/20">
-          <h3 className="text-sm font-semibold text-sky-300 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4" /> Ringkasan Brief Flyer Pelatihan K3
+        <div className="p-4 rounded-xl bg-sky-50 border border-sky-200">
+          <h3 className="text-sm font-semibold text-sky-900 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-sky-600" /> Ringkasan Brief Flyer Pelatihan K3
           </h3>
-          <p className="text-xs text-slate-400 mt-1">Periksa kembali data sebelum dikirim ke tim DKV.</p>
+          <p className="text-xs text-slate-600 mt-1">Periksa kembali data sebelum dikirim ke tim DKV.</p>
         </div>
 
-        <div className="bg-white/[0.02] border border-white/[0.08] rounded-xl p-4 space-y-2 text-xs text-slate-300">
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs text-slate-700">
           <p><span className="text-slate-500">Pemohon:</span> {requesterName} ({requesterEmail})</p>
           <p><span className="text-slate-500">Dibutuhkan tanggal:</span> {dueDate || '-'}</p>
           <p><span className="text-slate-500">Pelatihan:</span> {trainingDisplay} — {jp} JP / {days} hari</p>
@@ -324,14 +324,14 @@ export function TrainingFlyerBriefForm({
         </div>
 
         {daysMismatch && (
-          <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
             <span>Jumlah tanggal dipilih ({selectedDayCount}) berbeda dari jumlah hari ({days}). Anda tetap dapat mengirim permintaan ini.</span>
           </div>
         )}
 
         {submitError && (
-          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-400">
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
             {submitError}
           </div>
         )}
@@ -360,7 +360,7 @@ export function TrainingFlyerBriefForm({
 
   return (
     <div className="space-y-6">
-      <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200">
+      <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-900 leading-relaxed">
         Form ini hanya mengirim <strong>brief</strong> ke tim DKV (tidak membuat preview/export flyer). Item <em>Persyaratan peserta</em> hanya teks untuk dicetak — <strong>jangan upload KTP, ijazah, atau CV</strong>.
       </div>
 
@@ -407,7 +407,7 @@ export function TrainingFlyerBriefForm({
               type="file"
               accept="image/png,image/jpeg"
               onChange={(e) => setClientLogoFile(e.target.files?.[0] ?? null)}
-              className="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-500/20 file:text-sky-300"
+              className="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-sky-200 file:bg-sky-50 file:text-sky-700 file:font-medium hover:file:bg-sky-100"
             />
             {fieldErrors.client_logo && <p className="text-xs text-red-400 mt-1">{fieldErrors.client_logo}</p>}
           </div>
@@ -418,7 +418,7 @@ export function TrainingFlyerBriefForm({
             type="file"
             accept="image/png,image/jpeg"
             onChange={(e) => setMainPhotoFile(e.target.files?.[0] ?? null)}
-            className="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white/10 file:text-slate-300"
+            className="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-slate-300 file:bg-slate-100 file:text-slate-700 file:font-medium hover:file:bg-slate-200"
           />
           {fieldErrors.main_photo && <p className="text-xs text-red-400 mt-1">{fieldErrors.main_photo}</p>}
         </div>
@@ -501,8 +501,8 @@ export function TrainingFlyerBriefForm({
               onClick={() => setMethod(m)}
               className={`h-10 rounded-lg text-xs font-semibold border transition-colors ${
                 method === m
-                  ? 'bg-sky-500/20 border-sky-500/50 text-sky-300'
-                  : 'bg-white/[0.03] border-white/[0.08] text-slate-400 hover:bg-white/[0.06]'
+                  ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
+                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
               }`}
             >
               {m}
@@ -521,8 +521,8 @@ export function TrainingFlyerBriefForm({
 
         <p className="text-xs text-slate-400">Total tanggal dipilih: <strong className="text-white">{selectedDayCount}</strong> hari</p>
         {daysMismatch && (
-          <p className="text-xs text-amber-300 flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5" /> Jumlah tanggal dipilih ({selectedDayCount}) berbeda dari jumlah hari ({days}).
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" /> Jumlah tanggal dipilih ({selectedDayCount}) berbeda dari jumlah hari ({days}).
           </p>
         )}
 
@@ -589,7 +589,7 @@ export function TrainingFlyerBriefForm({
           )}
           <label className="flex items-center gap-2"><input type="checkbox" checked={reqWorkLetter} onChange={(e) => setReqWorkLetter(e.target.checked)} /> Surat keterangan kerja</label>
           {reqWorkLetter && (
-            <label className="flex items-center gap-2 text-sky-300"><input type="checkbox" checked={min2Years} onChange={(e) => setMin2Years(e.target.checked)} /> Minimal 2 tahun</label>
+            <label className="flex items-center gap-2 text-sky-700 font-medium"><input type="checkbox" checked={min2Years} onChange={(e) => setMin2Years(e.target.checked)} /> Minimal 2 tahun</label>
           )}
           <label className="flex items-center gap-2"><input type="checkbox" checked={reqStatement} onChange={(e) => setReqStatement(e.target.checked)} /> Surat pernyataan kesediaan (bermaterai)</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={reqCv} onChange={(e) => setReqCv(e.target.checked)} /> Curriculum vitae</label>

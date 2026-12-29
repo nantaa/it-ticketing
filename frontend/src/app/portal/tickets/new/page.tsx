@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Zap, ArrowLeft, Loader2, Monitor, Layout, Palette, CheckCircle2, Shield } from 'lucide-react';
+import { PortalShell } from '@/components/layout/portal-shell';
 import { useAuthStore } from '@/lib/store';
 import { PRIORITY_CONFIG } from '@/lib/utils';
 import {
@@ -170,20 +171,8 @@ export default function PortalNewTicketPage() {
   if (!isAuthenticated) return null;
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white">
-      <header className="border-b border-white/[0.07] px-4 sm:px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center">
-            <Zap className="w-4 h-4 text-white" />
-          </div>
-          <span className="font-bold text-sm">Delta Ticketing</span>
-        </div>
-        <Link href="/portal" className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-white transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Kembali
-        </Link>
-      </header>
-
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
+    <PortalShell>
+      <div className="max-w-2xl mx-auto">
         {createdResult ? (
           <div className="bg-[#13181f] border border-emerald-500/30 rounded-2xl p-6 text-center space-y-4">
             <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
@@ -236,27 +225,30 @@ export default function PortalNewTicketPage() {
 
             {/* Step 1: Select Team */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-              {SERVICE_TEAMS.map(({ key, label, subtitle, icon: Icon }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setSelectedTeam(key);
-                    setDkvBrief(null);
-                    setCategoryId('');
-                    setError('');
-                  }}
-                  className={`p-4 rounded-xl border text-left transition-all ${
-                    selectedTeam === key
-                      ? 'bg-sky-500/15 border-sky-500/50 text-white'
-                      : 'bg-[#13181f] border-white/[0.07] text-slate-300 hover:bg-white/[0.04]'
-                  }`}
-                >
-                  <Icon className={`w-5 h-5 mb-2 ${selectedTeam === key ? 'text-sky-400' : 'text-slate-500'}`} />
-                  <p className="text-sm font-semibold">{label}</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{subtitle}</p>
-                </button>
-              ))}
+              {SERVICE_TEAMS.map(({ key, label, subtitle, icon: Icon }) => {
+                const active = selectedTeam === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTeam(key);
+                      setDkvBrief(null);
+                      setCategoryId('');
+                      setError('');
+                    }}
+                    className={`p-4 rounded-xl border-2 text-left transition-all ${
+                      active
+                        ? 'bg-sky-50 border-sky-600 text-slate-900 shadow-sm'
+                        : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Icon className={`w-5 h-5 mb-2 ${active ? 'text-sky-600' : 'text-slate-500'}`} />
+                    <p className="text-sm font-semibold text-slate-900">{label}</p>
+                    <p className="text-xs text-slate-600 mt-0.5">{subtitle}</p>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Step 2: DKV Brief Picker */}
@@ -266,20 +258,23 @@ export default function PortalNewTicketPage() {
                   { key: 'training_special' as const, label: 'Flyer Pelatihan K3' },
                   { key: 'zoom_background' as const, label: 'Custom Zoom Background' },
                   { key: 'banner' as const, label: 'Banner (Standar/Custom)' },
-                ].map((tpl) => (
-                  <button
-                    key={tpl.key}
-                    type="button"
-                    onClick={() => setDkvBrief(tpl.key)}
-                    className={`h-10 px-3 rounded-lg text-xs font-semibold border transition-all ${
-                      dkvBrief === tpl.key
-                        ? 'bg-purple-500/20 border-purple-500/50 text-purple-200'
-                        : 'bg-[#13181f] border-white/[0.08] text-slate-400 hover:bg-white/[0.05]'
-                    }`}
-                  >
-                    {tpl.label}
-                  </button>
-                ))}
+                ].map((tpl) => {
+                  const active = dkvBrief === tpl.key;
+                  return (
+                    <button
+                      key={tpl.key}
+                      type="button"
+                      onClick={() => setDkvBrief(tpl.key)}
+                      className={`h-10 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                        active
+                          ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
+                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {tpl.label}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -436,7 +431,7 @@ export default function PortalNewTicketPage() {
             )}
           </>
         )}
-      </main>
-    </div>
+      </div>
+    </PortalShell>
   );
 }
