@@ -43,6 +43,7 @@ export default function TicketDetailPage({ params }: Props) {
   const [saved, setSaved] = useState(false);
 
   const [status, setStatus] = useState<TicketStatus>('open');
+  const [statusNote, setStatusNote] = useState('');
   const [priority, setPriority] = useState<TicketPriority>('medium');
   const [overrideReason, setOverrideReason] = useState('');
   const [agentId, setAgentId] = useState('');
@@ -82,8 +83,20 @@ export default function TicketDetailPage({ params }: Props) {
     setSaved(false);
     setSaving(true);
     try {
-      if (status !== ticket.status) {
-        await api.tickets.changeStatus(ticketId, status);
+      const trimmedNote = statusNote.trim();
+      if (status !== ticket.status || trimmedNote) {
+        const sRes = await fetch(`/api/tickets/${ticketId}/status`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            status,
+            ...(trimmedNote ? { note: trimmedNote } : {}),
+          }),
+        });
+        const sBody = await sRes.json().catch(() => ({}));
+        if (!sRes.ok) throw new Error(sBody.message ?? 'Gagal memperbarui status.');
+        setStatusNote('');
       }
       if (priority !== ticket.priority) {
         if (overrideReason.trim().length < 5) {
@@ -193,6 +206,35 @@ export default function TicketDetailPage({ params }: Props) {
                         <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>
                       ))}
                     </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs text-[#4B5563]">
+                      Keterangan / komentar status (opsional)
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'Tertunda karena antrean tinggi',
+                        'Menunggu logo / data klien',
+                        'Sedang revisi desain',
+                      ].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setStatusNote(preset)}
+                          className="px-2 py-1 rounded bg-[#F1F5F9] hover:bg-[#EAF1F8] text-[10px] font-medium text-[#334155] hover:text-[#0F3D6E] transition-colors"
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={statusNote}
+                      onChange={(e) => setStatusNote(e.target.value)}
+                      placeholder="Contoh: Tertunda sampai besok pagi..."
+                      className="w-full px-3 py-2 bg-white border border-[#DCE1E7] rounded-md text-xs text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F3D6E]"
+                    />
                   </div>
 
                   <div>

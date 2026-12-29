@@ -116,9 +116,12 @@ export function TrainingFlyerBriefForm({
   const [cpText, setCpText] = useState('');
   const [extraInfo, setExtraInfo] = useState('');
 
-  // Flow
+  // Flow (1-screen-per-step questionnaire)
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [reviewing, setReviewing] = useState(false);
+  const [showLogoPanel, setShowLogoPanel] = useState(false);
   const [showCustomDetails, setShowCustomDetails] = useState(false);
+  const [showContactPanel, setShowContactPanel] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
@@ -303,6 +306,56 @@ export function TrainingFlyerBriefForm({
     }
   };
 
+  const validateStep1 = (): boolean => {
+    const errs: Record<string, string> = {};
+    if (!trainingType) errs.training_type = 'Pilih jenis pelatihan.';
+    if (trainingType === 'Lainnya' && !trainingCustom.trim()) {
+      errs.training_custom = 'Nama pelatihan wajib diisi.';
+    }
+    if (!jp || Number(jp) < 1) errs.jp = 'JP minimal 1.';
+    if (!days || Number(days) < 1) errs.days = 'Jumlah hari minimal 1.';
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const validateStep2 = (): boolean => {
+    const errs: Record<string, string> = {};
+    if (multiMonth) {
+      months.forEach((m, idx) => {
+        if (method === 'Blended') {
+          if (m.blended.online.length === 0 || m.blended.offline.length === 0) {
+            errs[`month_${idx}`] = `Pilih tanggal online dan offline untuk ${formatMonthLabel(m.monthKey)}.`;
+          }
+        } else if (m.dates.length === 0) {
+          errs[`month_${idx}`] = `Pilih minimal 1 tanggal untuk ${formatMonthLabel(m.monthKey)}.`;
+        }
+      });
+    } else if (method === 'Blended') {
+      if (singleBlended.online.length === 0 || singleBlended.offline.length === 0) {
+        errs.schedule = 'Pilih tanggal online dan offline pada kalender.';
+      }
+    } else if (singleDates.length === 0) {
+      errs.schedule = 'Pilih minimal 1 tanggal pada kalender.';
+    }
+    if (method !== 'Online' && !location.trim()) errs.location = 'Lokasi wajib diisi.';
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const validateStep3 = (): boolean => {
+    const errs: Record<string, string> = {};
+    if (hasClientLogo && !clientLogoFile) {
+      errs.client_logo = 'Upload file logo klien (PNG/JPG, maks 5 MB).';
+      setShowLogoPanel(true);
+    }
+    if (cpMode === 'Isi sendiri' && !cpText.trim()) {
+      errs.cp_text = 'Nama dan nomor WhatsApp wajib diisi.';
+      setShowContactPanel(true);
+    }
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const trainingDisplay = trainingType === 'Lainnya' ? trainingCustom : trainingType;
   const inputClass =
     'w-full h-11 px-3.5 bg-white border border-[#DCE1E7] rounded-lg text-base text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F3D6E] focus:ring-2 focus:ring-[#0F3D6E]/15 transition-colors';
@@ -310,7 +363,7 @@ export function TrainingFlyerBriefForm({
   if (reviewing) {
     return (
       <div className="space-y-6 slide-in">
-        <WizardProgress steps={['Pilih layanan', 'Isi brief', 'Periksa & kirim']} currentStep={3} />
+        <WizardProgress steps={['Pelatihan', 'Jadwal', 'Opsi', 'Kirim']} currentStep={4} />
         <div className="pb-4 border-b border-[#DCE1E7]">
           <h2 className="text-lg font-semibold text-[#111827]">Tinjau brief sebelum dikirim</h2>
           <p className="text-sm text-[#4B5563] mt-1">
@@ -402,16 +455,17 @@ export function TrainingFlyerBriefForm({
   }
 
   return (
-    <div className="space-y-7">
-      <WizardProgress steps={['Pilih layanan', 'Isi brief', 'Periksa & kirim']} currentStep={2} />
+    <div className="space-y-6 slide-in">
+      <WizardProgress steps={['Pelatihan', 'Jadwal', 'Opsi', 'Kirim']} currentStep={step} />
 
-      <p className="text-sm text-[#334155] bg-[#EAF1F8] rounded-lg px-4 py-3 leading-relaxed">
-        Form ini hanya mengirim <strong>brief</strong> ke tim DKV. Daftar syarat peserta hanya teks untuk dicetak pada flyer — <strong>jangan unggah KTP, ijazah, atau CV</strong>.
-      </p>
+      <div className={step === 1 ? 'space-y-6' : 'hidden'}>
+        <p className="text-sm text-[#334155] bg-[#EAF1F8] rounded-lg px-4 py-3 leading-relaxed">
+          Form ini hanya mengirim <strong>brief</strong> ke tim DKV. Jangan unggah KTP, ijazah, atau CV.
+        </p>
 
-      {/* 1. Pemohon */}
-      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
-        <h3 className="text-sm font-semibold text-[#111827]">1. Pemohon</h3>
+        {/* 1. Pemohon */}
+        <section className="space-y-4 pb-5 border-b border-[#DCE1E7]">
+          <h3 className="text-base font-semibold text-[#111827]">Info pemohon</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
           <div>
             <span className="block text-xs text-[#6B7280] mb-1">Nama pemohon</span>
@@ -436,47 +490,14 @@ export function TrainingFlyerBriefForm({
         </div>
       </section>
 
-      {/* 2. Logo & Foto */}
-      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
-        <h3 className="text-sm font-semibold text-[#111827]">2. Logo dan foto</h3>
-        <label className="inline-flex items-center gap-2 text-sm text-[#111827] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={hasClientLogo}
-            onChange={(e) => setHasClientLogo(e.target.checked)}
-            className="w-4 h-4 accent-[#0F3D6E]"
-          />
-          Tambahkan logo klien
-        </label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {hasClientLogo && (
-            <div>
-              <label className="block text-xs text-[#4B5563] mb-1">Upload logo klien (PNG/JPG, maks 5 MB) *</label>
-              <input
-                type="file"
-                accept="image/png,image/jpeg"
-                onChange={(e) => setClientLogoFile(e.target.files?.[0] ?? null)}
-                className="w-full text-xs text-[#374151] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#B8CFE6] file:bg-[#EAF1F8] file:text-[#0F3D6E] file:font-medium hover:file:bg-[#DCE9F5]"
-              />
-              {fieldErrors.client_logo && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.client_logo}</p>}
-            </div>
-          )}
-          <div>
-            <label className="block text-xs text-[#4B5563] mb-1">Foto utama (opsional, PNG/JPG, maks 5 MB)</label>
-            <input
-              type="file"
-              accept="image/png,image/jpeg"
-              onChange={(e) => setMainPhotoFile(e.target.files?.[0] ?? null)}
-              className="w-full text-xs text-[#374151] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#DCE1E7] file:bg-[#EFF2F5] file:text-[#374151] file:font-medium hover:file:bg-[#E2E7ED]"
-            />
-            {fieldErrors.main_photo && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.main_photo}</p>}
-          </div>
-        </div>
-      </section>
+      {/* 2. Logo & Foto — moved into Step 3 collapsible row */}
+      </div>
 
+      {/* STEP 1 -> PELATIHAN */}
+      <div className={step === 1 ? 'space-y-6' : 'hidden'}>
       {/* 3. Pelatihan */}
-      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
-        <h3 className="text-sm font-semibold text-[#111827]">3. Pelatihan</h3>
+      <section className="space-y-4">
+        <h3 className="text-base font-semibold text-[#111827]">Pilih pelatihan</h3>
         <div>
           <label className="block text-xs text-[#4B5563] mb-1">Jenis pelatihan *</label>
           <select
@@ -527,11 +548,14 @@ export function TrainingFlyerBriefForm({
           </div>
         </div>
       </section>
+      </div>
 
+      {/* STEP 2 -> JADWAL */}
+      <div className={step === 2 ? 'space-y-5' : 'hidden'}>
       {/* 4. Metode, Jadwal & Lokasi */}
-      <section className="space-y-5 pb-6 border-b border-[#DCE1E7]">
+      <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-[#111827]">4. Metode, jadwal, dan lokasi</h3>
+          <h3 className="text-base font-semibold text-[#111827]">Metode, jadwal, dan lokasi</h3>
           <label className="inline-flex items-center gap-2 text-xs font-medium text-[#0F3D6E] cursor-pointer">
             <input
               type="checkbox"
@@ -636,31 +660,98 @@ export function TrainingFlyerBriefForm({
           </div>
         )}
       </section>
+      </div>
+
+      {/* STEP 3 -> COLLAPSIBLE OPTIONAL SETTINGS */}
+      <div className={step === 3 ? 'space-y-4' : 'hidden'}>
+        <p className="text-sm text-[#4B5563]">
+          Semua bagian di bawah memakai standar Delta. Klik <strong>Ubah</strong> hanya jika ada permintaan khusus.
+        </p>
+
+        {/* Collapsible: Logo & Foto */}
+        <section className="rounded-xl bg-[#F8FAFC] p-4 ring-1 ring-[#E2E8F0] space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-[#111827]">Logo klien &amp; foto utama</h3>
+              <p className="text-xs text-[#6B7280] mt-0.5">
+                {hasClientLogo
+                  ? `Logo klien: ${clientLogoFile ? clientLogoFile.name : 'belum diunggah'}`
+                  : 'Tanpa logo tambahan'}
+                {mainPhotoFile ? ` · Foto: ${mainPhotoFile.name}` : ' · Tanpa foto khusus'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowLogoPanel((v) => !v)}
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F3D6E] hover:bg-[#EAF1F8] flex-shrink-0"
+            >
+              {showLogoPanel ? <>Tutup <ChevronUp className="w-3.5 h-3.5" /></> : <>Ubah <ChevronDown className="w-3.5 h-3.5" /></>}
+            </button>
+          </div>
+
+          {showLogoPanel && (
+            <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
+              <label className="inline-flex items-center gap-2 text-sm text-[#111827] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={hasClientLogo}
+                  onChange={(e) => setHasClientLogo(e.target.checked)}
+                  className="w-4 h-4 accent-[#0F3D6E]"
+                />
+                Tambahkan logo klien
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {hasClientLogo && (
+                  <div>
+                    <label className="block text-xs text-[#4B5563] mb-1">Upload logo klien (PNG/JPG, maks 5 MB) *</label>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      onChange={(e) => setClientLogoFile(e.target.files?.[0] ?? null)}
+                      className="w-full text-xs text-[#374151] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#B8CFE6] file:bg-[#EAF1F8] file:text-[#0F3D6E] file:font-medium"
+                    />
+                    {fieldErrors.client_logo && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.client_logo}</p>}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs text-[#4B5563] mb-1">Foto utama (opsional, PNG/JPG, maks 5 MB)</label>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    onChange={(e) => setMainPhotoFile(e.target.files?.[0] ?? null)}
+                    className="w-full text-xs text-[#374151] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#DCE1E7] file:bg-[#EFF2F5] file:text-[#374151] file:font-medium"
+                  />
+                  {fieldErrors.main_photo && <p className="text-xs text-[#B91C1C] mt-1">{fieldErrors.main_photo}</p>}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
 
       {/* 5 & 6. Persyaratan & Fasilitas — Progressive Disclosure for Boomer/Gen X simplicity */}
-      <section className="space-y-4 pb-6 border-b border-[#DCE1E7]">
+      <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl bg-[#F8FAFC] p-4 ring-1 ring-[#E2E8F0]">
           <div>
-            <h3 className="text-base font-semibold text-[#111827]">
-              5. Syarat peserta &amp; fasilitas
+            <h3 className="text-sm font-semibold text-[#111827]">
+              Syarat peserta &amp; fasilitas
             </h3>
-            <p className="text-sm text-[#4B5563] mt-0.5">
-              Menggunakan standar Delta: minimal ijazah <strong>{diplomaLevel}</strong>
+            <p className="text-xs text-[#6B7280] mt-0.5">
+              Standar Delta: minimal <strong>{diplomaLevel}</strong>
               {diplomaMajor ? ` ${diplomaMajor}` : ''}, e-modul, sertifikat &amp; perlengkapan standar.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowCustomDetails((v) => !v)}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-white border border-[#CBD5E1] text-sm font-semibold text-[#0F3D6E] hover:bg-[#EAF1F8] transition-colors flex-shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F3D6E] hover:bg-[#EAF1F8] transition-colors flex-shrink-0"
           >
             {showCustomDetails ? (
               <>
-                Sembunyikan detail <ChevronUp className="w-4 h-4" />
+                Tutup <ChevronUp className="w-3.5 h-3.5" />
               </>
             ) : (
               <>
-                Ubah detail <ChevronDown className="w-4 h-4" />
+                Ubah <ChevronDown className="w-3.5 h-3.5" />
               </>
             )}
           </button>
@@ -734,9 +825,26 @@ export function TrainingFlyerBriefForm({
         </div>
       </section>
 
-      {/* 7. Kontak & Catatan */}
-      <section className="space-y-4">
-        <h3 className="text-base font-semibold text-[#111827]">6. Kontak dan catatan</h3>
+      {/* 7. Kontak & Catatan — Collapsible */}
+      <section className="rounded-xl bg-[#F8FAFC] p-4 ring-1 ring-[#E2E8F0] space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-[#111827]">Kontak di flyer &amp; catatan</h3>
+            <p className="text-xs text-[#6B7280] mt-0.5">
+              {cpMode === 'Isi sendiri' ? `CP: ${cpText || 'belum diisi'}` : 'CP dikosongkan'}
+              {extraInfo.trim() ? ' · Ada catatan tambahan' : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowContactPanel((v) => !v)}
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F3D6E] hover:bg-[#EAF1F8] flex-shrink-0"
+          >
+            {showContactPanel ? <>Tutup <ChevronUp className="w-3.5 h-3.5" /></> : <>Ubah <ChevronDown className="w-3.5 h-3.5" /></>}
+          </button>
+        </div>
+        {showContactPanel && (
+        <div className="space-y-4 pt-2 border-t border-[#E2E8F0]">
         <div className="flex gap-6 text-sm text-[#374151]">
           {(['Dikosongkan', 'Isi sendiri'] as const).map((m) => (
             <label key={m} className="inline-flex items-center gap-2 cursor-pointer">
@@ -766,22 +874,41 @@ export function TrainingFlyerBriefForm({
             className="w-full p-3 bg-white border border-[#DCE1E7] rounded-md text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#0F3D6E] focus:ring-2 focus:ring-[#0F3D6E]/10 resize-none"
           />
         </div>
+        </div>
+        )}
       </section>
+      </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-[#DCE1E7]">
+      {/* Stepper Navigation Buttons */}
+      <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-[#DCE1E7]">
         <button
           type="button"
-          onClick={onCancel}
-          className="h-12 px-6 rounded-lg border border-[#DCE1E7] bg-white text-base font-medium text-[#374151] hover:bg-[#F6F7F9] transition-colors"
+          onClick={() => {
+            if (step === 1) onCancel();
+            else setStep((prev) => (prev - 1) as 1 | 2 | 3);
+          }}
+          className="h-11 px-6 rounded-lg border border-[#DCE1E7] bg-white text-sm font-medium text-[#374151] hover:bg-[#F6F7F9] transition-colors"
         >
           ← Kembali
         </button>
         <button
           type="button"
-          onClick={() => { if (validateVisible()) setReviewing(true); }}
-          className="flex-1 h-12 px-6 rounded-lg bg-[#0F3D6E] hover:bg-[#0B2E54] text-base font-semibold text-white transition-colors"
+          onClick={() => {
+            if (step === 1) {
+              if (validateStep1()) setStep(2);
+            } else if (step === 2) {
+              if (validateStep2()) setStep(3);
+            } else if (validateStep3() && validateVisible()) {
+              setReviewing(true);
+            }
+          }}
+          className="flex-1 h-11 px-6 rounded-lg bg-[#0F3D6E] hover:bg-[#0B2E54] text-sm font-semibold text-white transition-colors"
         >
-          Tinjau permintaan →
+          {step === 1
+            ? 'Lanjut: Pilih tanggal →'
+            : step === 2
+              ? 'Lanjut: Opsi & catatan →'
+              : 'Tinjau permintaan →'}
         </button>
       </div>
     </div>

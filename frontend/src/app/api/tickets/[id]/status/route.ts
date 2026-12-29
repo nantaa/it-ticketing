@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb } from '@/db';
-import { ticketLogs, tickets } from '@/db/schema';
+import { ticketLogs, ticketMessages, tickets } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
 import { notifyUser } from '@/lib/notifications';
 import { recomputeQueueInDb } from '@/lib/queue-db';
@@ -18,6 +18,7 @@ const statusSchema = z.object({
     'resolved',
     'closed',
   ]),
+  note: z.string().max(1000).optional(),
 });
 
 export async function POST(
@@ -53,6 +54,8 @@ export async function POST(
   if (parsed.data.status === 'closed') updates.closedAt = now;
   if (parsed.data.status === 'in_progress' && !ticket.startedAt) updates.startedAt = now;
 
+  const noteText = parsed.data.note?.trim() || null;
+
   await db.update(tickets).set(updates).where(eq(tickets.id, ticketId));
   await db.insert(ticketLogs).values({
     ticketId,
@@ -60,17 +63,31 @@ export async function POST(
     action: 'status_changed',
     fromValue: ticket.status,
     toValue: parsed.data.status,
+    note: noteText,
   });
+
+  if (noteText) {
+    await db.insert(ticketMessages).values({
+      ticketId,
+      senderId: user.id,
+      senderType: 'agent',
+      body: `[Update status: ${parsed.data.status}] ${noteText}`,
+      isInternal: false,
+      source: 'web',
+    });
+  }
 
   await recomputeQueueInDb(ticket.serviceType);
   const [fresh] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);
 
-  if (ticket.status !== parsed.data.status) {
+  if (ticket.status !== parsed.data.status || noteText) {
     await notifyUser({
       userId: ticket.userId,
       ticketId: ticket.id,
-      title: `Status tiket ${ticket.ticketNumber} berubah`,
-      body: `Status diperbarui dari ${ticket.status} menjadi ${parsed.data.status}.`,
+      title: `Update tiket ${ticket.ticketNumber}`,
+      body: noteText
+        ? `${user.name}: ${noteText}`
+        : `Status diperbarui dari ${ticket.status} menjadi ${parsed.data.status}.`,
       type: 'status_changed',
     });
   }

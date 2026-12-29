@@ -21,7 +21,7 @@ const PAGE_TITLES: Record<string, string> = {
 export function Topbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { toggleMobileMenu } = useUiStore();
+  const { toggleMobileMenu, toggleSidebar } = useUiStore();
   const { logout } = useAuthStore();
 
   const title =
@@ -43,11 +43,17 @@ export function Topbar() {
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
-          onClick={toggleMobileMenu}
-          aria-label="Buka menu"
-          className="p-2 -ml-1 rounded-md hover:bg-[#EFF2F5] transition-colors lg:hidden"
+          onClick={() => {
+            if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+              toggleSidebar();
+            } else {
+              toggleMobileMenu();
+            }
+          }}
+          aria-label="Toggle menu navigasi"
+          className="p-2 -ml-1 rounded-md text-[#374151] hover:text-[#0F3D6E] hover:bg-[#EAF1F8] transition-colors"
         >
-          <Menu className="w-5 h-5 text-[#4B5563]" />
+          <Menu className="w-5 h-5" />
         </button>
         <h1 className="text-sm font-semibold text-[#111827] truncate">{title}</h1>
       </div>

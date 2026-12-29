@@ -5,8 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   BellRing,
-  ChevronLeft,
-  ChevronRight,
   ListOrdered,
   LogOut,
   Menu,
@@ -132,18 +130,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         }`}
       >
         {navContent(false)}
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label="Ubah lebar sidebar"
-          className="absolute -right-3 top-16 w-6 h-6 rounded-full bg-white border border-[#DCE1E7] flex items-center justify-center text-[#6B7280] hover:text-[#111827] transition-colors shadow-sm"
-        >
-          {sidebarCollapsed ? (
-            <ChevronRight className="w-3.5 h-3.5" />
-          ) : (
-            <ChevronLeft className="w-3.5 h-3.5" />
-          )}
-        </button>
       </aside>
 
       {/* Mobile Slide-Over Hamburger Drawer */}
@@ -162,9 +148,15 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Buka menu"
-              className="p-2 -ml-1 rounded-md text-[#4B5563] hover:text-[#111827] hover:bg-[#EFF2F5] lg:hidden transition-colors"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                  toggleSidebar();
+                } else {
+                  setMobileOpen(true);
+                }
+              }}
+              aria-label="Toggle menu navigasi"
+              className="p-2 -ml-1 rounded-md text-[#374151] hover:text-[#0F3D6E] hover:bg-[#EAF1F8] transition-colors"
             >
               <Menu className="w-5 h-5" />
             </button>

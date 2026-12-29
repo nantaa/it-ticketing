@@ -9,8 +9,6 @@ import {
   Ticket,
   Users,
   BarChart3,
-  ChevronLeft,
-  ChevronRight,
   ShieldCheck,
   Tag,
   Clock,
@@ -40,7 +38,7 @@ const ADMIN_NAV = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { sidebarCollapsed, toggleSidebar, mobileMenuOpen, setMobileMenuOpen } = useUiStore();
+  const { sidebarCollapsed, mobileMenuOpen, setMobileMenuOpen } = useUiStore();
   const { user } = useAuthStore();
   const { unreadCount } = useNotificationStore();
 
@@ -120,14 +118,6 @@ export function Sidebar() {
         )}
       >
         {renderContent(false)}
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label="Ubah lebar sidebar"
-          className="absolute -right-3 top-16 w-6 h-6 rounded-full bg-white border border-[#DCE1E7] flex items-center justify-center text-[#6B7280] hover:text-[#111827] transition-colors"
-        >
-          {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-        </button>
       </aside>
 
       {/* Mobile Slide-Over Drawer */}
