@@ -10,17 +10,17 @@ import { cn } from '@/lib/utils';
 
 const AGENT_NAV = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Tickets', href: '/dashboard/tickets', icon: Ticket },
+  { label: 'Tiket', href: '/dashboard/tickets', icon: Ticket },
 ];
 
 const ADMIN_NAV = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Tickets', href: '/dashboard/tickets', icon: Ticket },
-  { label: 'Users', href: '/admin/users', icon: Users },
-  { label: 'Roles', href: '/admin/roles', icon: ShieldCheck },
-  { label: 'Categories', href: '/admin/categories', icon: Tag },
-  { label: 'SLA Rules', href: '/admin/sla', icon: Clock },
-  { label: 'Reports', href: '/admin/reports', icon: BarChart3 },
+  { label: 'Tiket', href: '/dashboard/tickets', icon: Ticket },
+  { label: 'Pengguna', href: '/admin/users', icon: Users },
+  { label: 'Peran & Akses', href: '/admin/roles', icon: ShieldCheck },
+  { label: 'Kategori', href: '/admin/categories', icon: Tag },
+  { label: 'Aturan SLA', href: '/admin/sla', icon: Clock },
+  { label: 'Laporan', href: '/admin/reports', icon: BarChart3 },
 ];
 
 export function Sidebar() {
@@ -33,19 +33,19 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'relative flex flex-col h-full bg-[#0f1117] border-r border-white/[0.07] transition-all duration-300',
+        'relative flex flex-col h-full bg-white border-r border-slate-200 transition-all duration-300',
         sidebarCollapsed ? 'w-16' : 'w-60'
       )}
     >
       {/* Logo */}
-      <div className="flex items-center gap-3 px-4 py-5 border-b border-white/[0.07]">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center flex-shrink-0">
+      <div className="flex items-center gap-3 px-4 py-5 border-b border-slate-200">
+        <div className="w-8 h-8 rounded-lg bg-sky-600 flex items-center justify-center flex-shrink-0">
           <Zap className="w-4 h-4 text-white" />
         </div>
         {!sidebarCollapsed && (
           <div className="overflow-hidden">
-            <p className="text-sm font-bold text-white leading-none">Delta</p>
-            <p className="text-[10px] text-slate-500 mt-0.5">IT Helpdesk</p>
+            <p className="text-sm font-bold text-slate-900 leading-none">Delta</p>
+            <p className="text-[10px] text-slate-500 mt-0.5">IT, UI/UX &amp; DKV</p>
           </div>
         )}
       </div>
@@ -61,11 +61,11 @@ export function Sidebar() {
               className={cn(
                 'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 group',
                 active
-                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/20'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               )}
             >
-              <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-sky-400' : 'text-slate-500 group-hover:text-white')} />
+              <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-sky-600' : 'text-slate-400 group-hover:text-slate-700')} />
               {!sidebarCollapsed && <span>{label}</span>}
             </Link>
           );
@@ -74,9 +74,9 @@ export function Sidebar() {
 
       {/* User */}
       {!sidebarCollapsed && user && (
-        <div className="border-t border-white/[0.07] p-3">
-          <div className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 cursor-pointer transition-colors">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
+        <div className="border-t border-slate-200 p-3">
+          <div className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-slate-100 cursor-pointer transition-colors">
+            <div className="w-8 h-8 rounded-full bg-sky-600 flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
               {user.name.charAt(0)}
             </div>
             <div className="flex-1 min-w-0">

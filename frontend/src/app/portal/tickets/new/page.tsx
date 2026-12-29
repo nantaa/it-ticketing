@@ -40,7 +40,7 @@ const SERVICE_TEAMS: Array<{
 
 export default function PortalNewTicketPage() {
   const router = useRouter();
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated, user, _hasHydrated } = useAuthStore();
 
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<ServiceType | null>(null);
@@ -69,6 +69,7 @@ export default function PortalNewTicketPage() {
   } | null>(null);
 
   useEffect(() => {
+    if (!_hasHydrated) return;
     if (!isAuthenticated) {
       router.replace('/login');
       return;
@@ -90,7 +91,7 @@ export default function PortalNewTicketPage() {
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => setCourses(Array.isArray(d) ? d : []))
       .catch(() => {});
-  }, [isAuthenticated, router]);
+  }, [_hasHydrated, isAuthenticated, router]);
 
   const effectivePriority: TicketPriority = session?.departmentDefaultPriority ?? 'medium';
   const filteredCategories = categories.filter((c) => !selectedTeam || c.serviceType === selectedTeam);
