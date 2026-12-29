@@ -45,3 +45,4 @@ export async function GET() {
     recent_tickets: all.slice(0, 5),
   });
 }
+

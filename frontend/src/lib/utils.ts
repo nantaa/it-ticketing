@@ -1,20 +1,20 @@
 import { TicketStatus, TicketPriority } from './types';
 
 export const STATUS_CONFIG: Record<TicketStatus, { label: string; color: string; bg: string; dot: string }> = {
-  open: { label: 'Open', color: 'text-sky-400', bg: 'bg-sky-400/10 border border-sky-400/20', dot: 'bg-sky-400' },
-  queued: { label: 'Queued', color: 'text-indigo-400', bg: 'bg-indigo-400/10 border border-indigo-400/20', dot: 'bg-indigo-400' },
-  in_progress: { label: 'In Progress', color: 'text-amber-400', bg: 'bg-amber-400/10 border border-amber-400/20', dot: 'bg-amber-400' },
-  waiting_info: { label: 'Waiting Info', color: 'text-purple-400', bg: 'bg-purple-400/10 border border-purple-400/20', dot: 'bg-purple-400' },
-  in_review: { label: 'In Review', color: 'text-cyan-400', bg: 'bg-cyan-400/10 border border-cyan-400/20', dot: 'bg-cyan-400' },
-  resolved: { label: 'Resolved', color: 'text-emerald-400', bg: 'bg-emerald-400/10 border border-emerald-400/20', dot: 'bg-emerald-400' },
-  closed: { label: 'Closed', color: 'text-slate-400', bg: 'bg-slate-400/10 border border-slate-400/20', dot: 'bg-slate-400' },
+  open: { label: 'Terbuka', color: 'text-sky-700', bg: 'bg-sky-50 border border-sky-200', dot: 'bg-sky-600' },
+  queued: { label: 'Antrean', color: 'text-indigo-700', bg: 'bg-indigo-50 border border-indigo-200', dot: 'bg-indigo-600' },
+  in_progress: { label: 'Dikerjakan', color: 'text-amber-700', bg: 'bg-amber-50 border border-amber-200', dot: 'bg-amber-600' },
+  waiting_info: { label: 'Menunggu Info', color: 'text-purple-700', bg: 'bg-purple-50 border border-purple-200', dot: 'bg-purple-600' },
+  in_review: { label: 'Review', color: 'text-cyan-700', bg: 'bg-cyan-50 border border-cyan-200', dot: 'bg-cyan-600' },
+  resolved: { label: 'Selesai', color: 'text-emerald-700', bg: 'bg-emerald-50 border border-emerald-200', dot: 'bg-emerald-600' },
+  closed: { label: 'Ditutup', color: 'text-slate-700', bg: 'bg-slate-100 border border-slate-200', dot: 'bg-slate-500' },
 };
 
 export const PRIORITY_CONFIG: Record<TicketPriority, { label: string; color: string; bg: string; icon: string }> = {
-  low: { label: 'Low', color: 'text-slate-400', bg: 'bg-slate-400/10 border border-slate-400/20', icon: '↓' },
-  medium: { label: 'Medium', color: 'text-blue-400', bg: 'bg-blue-400/10 border border-blue-400/20', icon: '→' },
-  high: { label: 'High', color: 'text-orange-400', bg: 'bg-orange-400/10 border border-orange-400/20', icon: '↑' },
-  critical: { label: 'Critical', color: 'text-red-400', bg: 'bg-red-400/10 border border-red-400/20', icon: '⚡' },
+  low: { label: 'Rendah', color: 'text-slate-700', bg: 'bg-slate-100 border border-slate-200', icon: '↓' },
+  medium: { label: 'Sedang', color: 'text-blue-700', bg: 'bg-blue-50 border border-blue-200', icon: '→' },
+  high: { label: 'Tinggi', color: 'text-orange-700', bg: 'bg-orange-50 border border-orange-200', icon: '↑' },
+  critical: { label: 'Prioritas Utama', color: 'text-red-700', bg: 'bg-red-50 border border-red-200', icon: '⚡' },
 };
 
 export function formatDate(dateStr: string): string {

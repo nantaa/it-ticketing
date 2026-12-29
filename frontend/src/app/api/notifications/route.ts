@@ -7,3 +7,4 @@ export async function GET() {
 
   return NextResponse.json({ data: [], unread_count: 0 });
 }
+

@@ -17,10 +17,15 @@ async function seed() {
   // 1. Departments (Management takes highest priority)
   const deptSeed = [
     { name: 'Management', description: 'Direksi & Manajemen (prioritas tertinggi)', defaultPriority: 'critical' as const, priorityRank: 1 },
-    { name: 'Operations', description: 'Operasional & Training', defaultPriority: 'high' as const, priorityRank: 2 },
-    { name: 'Marketing & Sales', description: 'Tim Marketing dan Penjualan', defaultPriority: 'medium' as const, priorityRank: 3 },
-    { name: 'HR & GA', description: 'Human Resources & General Affairs', defaultPriority: 'medium' as const, priorityRank: 3 },
+    { name: 'Operasional', description: 'Operasional & Training', defaultPriority: 'high' as const, priorityRank: 2 },
+    { name: 'Marketing', description: 'Tim Marketing', defaultPriority: 'medium' as const, priorityRank: 3 },
+    { name: 'Finance', description: 'Finance & Accounting', defaultPriority: 'medium' as const, priorityRank: 3 },
+    { name: 'DNP', description: 'Divisi DNP', defaultPriority: 'medium' as const, priorityRank: 3 },
+    { name: 'PIC', description: 'Person In Charge (PIC)', defaultPriority: 'medium' as const, priorityRank: 3 },
+    { name: 'BSI', description: 'Divisi BSI', defaultPriority: 'medium' as const, priorityRank: 3 },
     { name: 'IT & Digital', description: 'IT, UI/UX, dan DKV', defaultPriority: 'medium' as const, priorityRank: 3 },
+    { name: 'HR & GA', description: 'Human Resources & General Affairs', defaultPriority: 'medium' as const, priorityRank: 3 },
+    { name: 'Other', description: 'Departemen lainnya', defaultPriority: 'low' as const, priorityRank: 4 },
   ];
 
   for (const d of deptSeed) {

@@ -63,3 +63,4 @@ export async function DELETE(
 
   return NextResponse.json({ message: 'Category deleted.', id: deleted.id });
 }
+
