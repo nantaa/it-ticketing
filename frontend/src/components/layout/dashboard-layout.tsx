@@ -4,7 +4,7 @@ import { Topbar } from './topbar';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-screen bg-[#F6F7F9] text-[#111827] overflow-hidden">
+    <div className="flex h-screen bg-[#EDF2F7] text-[#111827] overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Topbar />

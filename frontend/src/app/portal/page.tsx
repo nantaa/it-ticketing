@@ -76,38 +76,44 @@ export default function PortalPage() {
   return (
     <PortalShell>
       <div className="space-y-6 slide-in">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-[#DCE1E7]">
-          <div>
-            <p className="text-xs font-medium text-[#0F3D6E]">
-              {user.department_name ? `Departemen ${user.department_name}` : 'Portal Karyawan'}
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight text-[#111827] mt-0.5">
-              Halo, {user.name.split(' ')[0]}
-            </h1>
-            <p className="text-sm text-[#4B5563] mt-1">
-              Pantau status permintaan Anda atau ajukan layanan baru.
-            </p>
+        {/* Navy Hero Overview Band */}
+        <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0B2E54] via-[#0F3D6E] to-[#1A5A9E] text-white p-5 sm:p-6 shadow-sm">
+          <div
+            aria-hidden="true"
+            className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-[#38BDF8]/15 blur-2xl"
+          />
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium text-[#93C5FD]">
+                {user.department_name ? `Departemen ${user.department_name}` : 'Portal Karyawan'}
+              </p>
+              <h1 className="text-2xl font-bold tracking-tight mt-0.5">
+                Halo, {user.name.split(' ')[0]}
+              </h1>
+              <p className="text-sm text-white/80 mt-1">
+                Pantau status permintaan Anda atau ajukan layanan baru.
+              </p>
+            </div>
+            <Link
+              href="/portal/tickets/new"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-white hover:bg-[#F1F5F9] text-[#0F3D6E] text-sm font-semibold rounded-md transition-colors flex-shrink-0 shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              Ajukan layanan
+            </Link>
           </div>
-          <Link
-            href="/portal/tickets/new"
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-[#0F3D6E] hover:bg-[#0B2E54] text-white text-sm font-semibold rounded-md transition-colors flex-shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            Ajukan layanan
-          </Link>
         </div>
 
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-3 gap-3 sm:gap-4">
           {[
-            { label: 'Total tiket', value: tickets.length, icon: Ticket, tone: 'bg-[#EAF1F8] text-[#0F3D6E]' },
-            { label: 'Diproses', value: activeCount, icon: Clock3, tone: 'bg-[#FEF3C7] text-[#B45309]' },
-            { label: 'Selesai', value: doneCount, icon: CheckCircle2, tone: 'bg-[#ECFDF5] text-[#047857]' },
-          ].map(({ label, value, icon: Icon, tone }) => (
+            { label: 'Total tiket', value: tickets.length, icon: Ticket, tone: 'bg-[#EAF1F8] text-[#0F3D6E]', accent: 'border-t-[#0F3D6E]' },
+            { label: 'Diproses', value: activeCount, icon: Clock3, tone: 'bg-[#FEF3C7] text-[#B45309]', accent: 'border-t-[#B45309]' },
+            { label: 'Selesai', value: doneCount, icon: CheckCircle2, tone: 'bg-[#ECFDF5] text-[#047857]', accent: 'border-t-[#047857]' },
+          ].map(({ label, value, icon: Icon, tone, accent }) => (
             <div
               key={label}
-              className="bg-white border border-[#DCE1E7] rounded-lg p-3.5 sm:p-4 flex items-center gap-3"
+              className={`bg-white border border-[#DCE1E7] border-t-2 ${accent} rounded-lg p-3.5 sm:p-4 flex items-center gap-3 shadow-sm`}
             >
               <span className={`w-9 h-9 rounded-lg hidden sm:flex items-center justify-center flex-shrink-0 ${tone}`}>
                 <Icon className="w-4 h-4" />

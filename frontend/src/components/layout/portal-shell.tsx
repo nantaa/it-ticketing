@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  BellRing,
   ChevronLeft,
   ChevronRight,
   ListOrdered,
@@ -16,18 +17,20 @@ import {
 import { AvatarInitials } from '@/components/ui/avatar-initials';
 import { DeltaLogo } from '@/components/ui/delta-logo';
 import { NotificationBell } from '@/components/ui/notification-bell';
-import { useAuthStore, useUiStore } from '@/lib/store';
+import { useAuthStore, useNotificationStore, useUiStore } from '@/lib/store';
 import { api } from '@/lib/api';
 
 const NAV_ITEMS = [
   { href: '/portal', label: 'Tiket saya', icon: Ticket, exact: true },
   { href: '/portal/queue', label: 'Antrean layanan', icon: ListOrdered, exact: false },
+  { href: '/portal/notifications', label: 'Pengingat', icon: BellRing, exact: false, badge: true },
   { href: '/portal/tickets/new', label: 'Ajukan layanan', icon: Plus, exact: false },
 ];
 
 const PAGE_TITLE: Record<string, string> = {
   '/portal': 'Tiket saya',
   '/portal/queue': 'Antrean layanan',
+  '/portal/notifications': 'Pengingat & Notifikasi',
   '/portal/tickets/new': 'Ajukan permintaan layanan',
 };
 
@@ -35,6 +38,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  const { unreadCount } = useNotificationStore();
   const { sidebarCollapsed, toggleSidebar } = useUiStore();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -75,24 +79,31 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <nav className="flex-1 px-2.5 py-4 space-y-1 overflow-y-auto" aria-label="Menu Portal">
-        {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
+        {NAV_ITEMS.map(({ href, label, icon: Icon, exact, badge }) => {
           const active = exact ? pathname === href : pathname.startsWith(href);
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
+              className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
                 active
                   ? 'bg-[#EAF1F8] text-[#0F3D6E]'
                   : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F6F7F9]'
               }`}
             >
-              <Icon
-                className={`w-4 h-4 flex-shrink-0 ${
-                  active ? 'text-[#0F3D6E]' : 'text-[#6B7280]'
-                }`}
-              />
-              {(isDrawer || !sidebarCollapsed) && <span>{label}</span>}
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon
+                  className={`w-4 h-4 flex-shrink-0 ${
+                    active ? 'text-[#0F3D6E]' : 'text-[#6B7280]'
+                  }`}
+                />
+                {(isDrawer || !sidebarCollapsed) && <span className="truncate">{label}</span>}
+              </span>
+              {badge && unreadCount > 0 && (isDrawer || !sidebarCollapsed) && (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-semibold flex items-center justify-center tabular">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -113,7 +124,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex h-screen bg-[#F6F7F9] text-[#111827] overflow-hidden">
+    <div className="flex h-screen bg-[#EDF2F7] text-[#111827] overflow-hidden">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:flex relative flex-col h-full bg-white border-r border-[#DCE1E7] transition-[width] duration-200 ${

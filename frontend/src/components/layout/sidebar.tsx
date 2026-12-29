@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  BellRing,
   LayoutDashboard,
   Ticket,
   Users,
@@ -15,18 +16,21 @@ import {
   Clock,
   X,
 } from 'lucide-react';
+import { AvatarInitials } from '@/components/ui/avatar-initials';
 import { DeltaLogo } from '@/components/ui/delta-logo';
-import { useUiStore, useAuthStore } from '@/lib/store';
+import { useUiStore, useAuthStore, useNotificationStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 
 const AGENT_NAV = [
   { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Tiket', href: '/dashboard/tickets', icon: Ticket },
+  { label: 'Pengingat', href: '/dashboard/notifications', icon: BellRing, badge: true },
 ];
 
 const ADMIN_NAV = [
   { label: 'Ringkasan', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Tiket', href: '/dashboard/tickets', icon: Ticket },
+  { label: 'Pengingat', href: '/dashboard/notifications', icon: BellRing, badge: true },
   { label: 'Pengguna', href: '/admin/users', icon: Users },
   { label: 'Peran & akses', href: '/admin/roles', icon: ShieldCheck },
   { label: 'Kategori', href: '/admin/categories', icon: Tag },
@@ -38,6 +42,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const { sidebarCollapsed, toggleSidebar, mobileMenuOpen, setMobileMenuOpen } = useUiStore();
   const { user } = useAuthStore();
+  const { unreadCount } = useNotificationStore();
 
   const navItems = user?.role === 'admin' ? ADMIN_NAV : AGENT_NAV;
 
@@ -64,30 +69,42 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 px-2.5 py-4 space-y-0.5 overflow-y-auto" aria-label="Menu Admin">
-        {navItems.map(({ label, href, icon: Icon }) => {
+        {navItems.map(({ label, href, icon: Icon, badge }) => {
           const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
           return (
             <Link
               key={href}
               href={href}
               className={cn(
-                'flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
+                'flex items-center justify-between gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors',
                 active
                   ? 'bg-[#EAF1F8] text-[#0F3D6E]'
                   : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F6F7F9]'
               )}
             >
-              <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-[#0F3D6E]' : 'text-[#6B7280]')} />
-              {(isDrawer || !sidebarCollapsed) && <span>{label}</span>}
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon className={cn('w-4 h-4 flex-shrink-0', active ? 'text-[#0F3D6E]' : 'text-[#6B7280]')} />
+                {(isDrawer || !sidebarCollapsed) && <span className="truncate">{label}</span>}
+              </span>
+              {badge && unreadCount > 0 && (isDrawer || !sidebarCollapsed) && (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-semibold flex items-center justify-center tabular">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </Link>
           );
         })}
       </nav>
 
-      {(isDrawer || !sidebarCollapsed) && user && (
-        <div className="border-t border-[#DCE1E7] px-4 py-3">
-          <p className="text-xs font-semibold text-[#111827] truncate">{user.name}</p>
-          <p className="text-[11px] text-[#6B7280] truncate">{user.email}</p>
+      {user && (
+        <div className="border-t border-[#DCE1E7] px-3 py-3 flex items-center gap-2.5">
+          <AvatarInitials name={user.name} size="sm" />
+          {(isDrawer || !sidebarCollapsed) && (
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-[#111827] truncate">{user.name}</p>
+              <p className="text-[11px] text-[#6B7280] truncate">{user.email}</p>
+            </div>
+          )}
         </div>
       )}
     </>

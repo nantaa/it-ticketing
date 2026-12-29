@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useAuthStore, useNotificationStore } from '@/lib/store';
@@ -139,6 +140,15 @@ export function NotificationBell() {
                   </button>
                 ))
               )}
+            </div>
+            <div className="px-4 py-2 border-t border-[#DCE1E7] bg-[#F6F7F9]">
+              <Link
+                href={user?.role === 'user' ? '/portal/notifications' : '/dashboard/notifications'}
+                onClick={() => setOpen(false)}
+                className="block text-center text-xs font-semibold text-[#0F3D6E] hover:underline"
+              >
+                Lihat semua pengingat →
+              </Link>
             </div>
           </div>
         </>

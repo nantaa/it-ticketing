@@ -64,21 +64,28 @@ export default function DashboardPage() {
     <AuthGuard requiredRole="agent">
       <DashboardLayout>
         <div className="space-y-6 slide-in">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-[#DCE1E7]">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-[#111827]">
-                Ringkasan operasional
-              </h2>
-              <p className="text-sm text-[#4B5563] mt-1">
-                Data langsung dari antrean IT Support, UI/UX, dan DKV.
-              </p>
+          <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0B2E54] via-[#0F3D6E] to-[#1A5A9E] text-white p-5 sm:p-6 shadow-sm">
+            <div
+              aria-hidden="true"
+              className="absolute -right-12 -top-12 w-52 h-52 rounded-full bg-[#38BDF8]/15 blur-2xl"
+            />
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium text-[#93C5FD]">Pusat Kendali Operasional</p>
+                <h2 className="text-2xl font-bold tracking-tight mt-0.5">
+                  Ringkasan operasional
+                </h2>
+                <p className="text-sm text-white/80 mt-1">
+                  Data langsung dari antrean IT Support, UI/UX, dan DKV.
+                </p>
+              </div>
+              <Link
+                href="/dashboard/tickets/new"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md bg-white hover:bg-[#F1F5F9] text-sm font-semibold text-[#0F3D6E] transition-colors shadow-sm flex-shrink-0"
+              >
+                <Plus className="w-4 h-4" /> Buat tiket
+              </Link>
             </div>
-            <Link
-              href="/dashboard/tickets/new"
-              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-md bg-[#0F3D6E] hover:bg-[#0B2E54] text-sm font-semibold text-white transition-colors"
-            >
-              <Plus className="w-4 h-4" /> Buat tiket
-            </Link>
           </div>
 
           {loading ? (
@@ -101,6 +108,7 @@ export default function DashboardPage() {
                     sub: `${stats.total_tickets} total tiket`,
                     icon: Inbox,
                     tone: 'bg-[#EAF1F8] text-[#0F3D6E]',
+                    accent: 'border-t-[#0F3D6E]',
                     danger: false,
                   },
                   {
@@ -109,6 +117,7 @@ export default function DashboardPage() {
                     sub: `${stats.resolved_today} selesai hari ini`,
                     icon: Clock3,
                     tone: 'bg-[#FEF3C7] text-[#B45309]',
+                    accent: 'border-t-[#B45309]',
                     danger: false,
                   },
                   {
@@ -117,6 +126,7 @@ export default function DashboardPage() {
                     sub: 'Waktu resolusi aktual',
                     icon: Timer,
                     tone: 'bg-[#ECFDF5] text-[#047857]',
+                    accent: 'border-t-[#047857]',
                     danger: false,
                   },
                   {
@@ -128,13 +138,14 @@ export default function DashboardPage() {
                       stats.sla_breaches > 0
                         ? 'bg-[#FEF2F2] text-[#B91C1C]'
                         : 'bg-[#F3F4F6] text-[#4B5563]',
+                    accent: stats.sla_breaches > 0 ? 'border-t-[#B91C1C]' : 'border-t-[#9CA3AF]',
                     danger: stats.sla_breaches > 0,
                   },
-                ].map(({ label, value, sub, icon: Icon, tone, danger }) => (
+                ].map(({ label, value, sub, icon: Icon, tone, accent, danger }) => (
                   <div
                     key={label}
-                    className={`bg-white border rounded-lg p-4 sm:p-5 ${
-                      danger ? 'border-[#FCA5A5]' : 'border-[#DCE1E7]'
+                    className={`bg-white border border-t-2 ${accent} rounded-lg p-4 sm:p-5 shadow-sm ${
+                      danger ? 'border-x-[#FCA5A5] border-b-[#FCA5A5]' : 'border-x-[#DCE1E7] border-b-[#DCE1E7]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
