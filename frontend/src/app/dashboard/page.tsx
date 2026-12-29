@@ -2,11 +2,22 @@
 import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthGuard } from '@/components/layout/auth-guard';
-import { mockDashboardStats } from '@/lib/mock-data';
 import { TicketTable } from '@/components/tickets/ticket-table';
 import { TicketStatusBadge, PriorityBadge } from '@/components/ui/badges';
 import { api } from '@/lib/api';
 import { DashboardStats, Ticket, PaginatedResponse } from '@/lib/types';
+
+const EMPTY_STATS: DashboardStats = {
+  total_tickets: 0,
+  open_tickets: 0,
+  in_progress_tickets: 0,
+  resolved_today: 0,
+  avg_resolution_hours: 0,
+  sla_breaches: 0,
+  tickets_by_priority: { low: 0, medium: 0, high: 0, critical: 0 },
+  tickets_by_status: { open: 0, in_progress: 0, resolved: 0, closed: 0 },
+  recent_tickets: [],
+};
 import {
   Ticket as TicketIcon, TrendingUp, AlertTriangle, CheckCircle2,
   Clock, Zap, ArrowUpRight, Activity, MessageSquare, Loader2,
@@ -55,8 +66,7 @@ export default function DashboardPage() {
         setStats(statsData);
         setRecentTickets(ticketsData.data);
       } catch {
-        // Fall back to mock data if API isn't available yet
-        setStats(mockDashboardStats as unknown as DashboardStats);
+        setStats(EMPTY_STATS);
       } finally {
         setLoading(false);
       }
@@ -64,7 +74,7 @@ export default function DashboardPage() {
     load();
   }, []);
 
-  const s = stats ?? (mockDashboardStats as unknown as DashboardStats);
+  const s = stats ?? EMPTY_STATS;
   const criticalTickets = recentTickets.filter(
     (t) => t.priority === 'critical' && (t.status === 'open' || t.status === 'in_progress')
   );
