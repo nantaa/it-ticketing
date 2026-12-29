@@ -40,7 +40,15 @@ export async function GET(request: NextRequest) {
     .orderBy(desc(tickets.createdAt))
     .limit(50);
 
-  return NextResponse.json({ data: rows });
+  return NextResponse.json({
+    data: rows,
+    current_page: 1,
+    last_page: 1,
+    per_page: 50,
+    total: rows.length,
+    from: rows.length > 0 ? 1 : 0,
+    to: rows.length,
+  });
 }
 
 export async function POST(request: Request) {

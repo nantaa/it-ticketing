@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { User, Notification } from '@/lib/types';
 
 // ─── Auth Store ──────────────────────────────────────────────────────────────
@@ -10,23 +11,30 @@ interface AuthState {
   logout: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  token: null,
-  isAuthenticated: false,
-  login: (user, token) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('auth_token', token);
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      user: null,
+      token: null,
+      isAuthenticated: false,
+      login: (user, token) => {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('auth_token', token);
+        }
+        set({ user, token, isAuthenticated: true });
+      },
+      logout: () => {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('auth_token');
+        }
+        set({ user: null, token: null, isAuthenticated: false });
+      },
+    }),
+    {
+      name: 'delta-auth-storage',
     }
-    set({ user, token, isAuthenticated: true });
-  },
-  logout: () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('auth_token');
-    }
-    set({ user: null, token: null, isAuthenticated: false });
-  },
-}));
+  )
+);
 
 // ─── Notification Store ───────────────────────────────────────────────────────
 interface NotificationState {
