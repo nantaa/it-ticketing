@@ -30,10 +30,17 @@ describe('parseTicketListParams', () => {
       serviceType: 'dkv',
       status: 'in_progress',
       priority: 'high',
+      scope: 'all',
       search: 'flyer',
       page: 2,
       perPage: 20,
     });
+  });
+
+  it('parses scope=assigned and scope=mine for agent ticket views', () => {
+    expect(parseTicketListParams(new URL('https://example.com/api/tickets?scope=assigned').searchParams).scope).toBe('assigned');
+    expect(parseTicketListParams(new URL('https://example.com/api/tickets?scope=mine').searchParams).scope).toBe('mine');
+    expect(parseTicketListParams(new URL('https://example.com/api/tickets?scope=invalid').searchParams).scope).toBe('all');
   });
 
   it('clamps out-of-range page/per_page and ignores invalid enums', () => {
@@ -44,6 +51,7 @@ describe('parseTicketListParams', () => {
       serviceType: null,
       status: null,
       priority: null,
+      scope: 'all',
       search: '',
       page: 1,
       perPage: 100,

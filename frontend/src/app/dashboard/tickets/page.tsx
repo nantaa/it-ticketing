@@ -18,6 +18,7 @@ export default function TicketsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [serviceFilter, setServiceFilter] = useState<'' | 'it' | 'uiux' | 'dkv'>('');
+  const [scope, setScope] = useState<'all' | 'assigned' | 'mine'>('all');
   const [filters, setFilters] = useState<{
     status: TicketStatus | '';
     priority: TicketPriority | '';
@@ -29,6 +30,7 @@ export default function TicketsPage() {
     setError('');
     try {
       const params: Record<string, string> = {};
+      if (scope !== 'all') params.scope = scope;
       if (serviceFilter) params.service_type = serviceFilter;
       if (filters.status) params.status = filters.status;
       if (filters.priority) params.priority = filters.priority;
@@ -41,7 +43,7 @@ export default function TicketsPage() {
     } finally {
       setLoading(false);
     }
-  }, [serviceFilter, filters]);
+  }, [scope, serviceFilter, filters]);
 
   useEffect(() => {
     fetchTickets();
@@ -64,6 +66,29 @@ export default function TicketsPage() {
             >
               <Plus className="w-4 h-4" /> Buat tiket
             </Link>
+          </div>
+
+          <div className="inline-flex bg-white border border-[#DCE1E7] p-1 rounded-lg self-start shadow-sm" role="tablist" aria-label="Cakupan tiket">
+            {[
+              { key: 'all' as const, label: 'Semua tiket' },
+              { key: 'assigned' as const, label: 'Ditugaskan ke saya' },
+              { key: 'mine' as const, label: 'Tiket saya' },
+            ].map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                role="tab"
+                aria-selected={scope === s.key}
+                onClick={() => setScope(s.key)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                  scope === s.key
+                    ? 'bg-[#0F3D6E] text-white font-semibold'
+                    : 'text-[#4B5563] hover:text-[#111827]'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
           </div>
 
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#DCE1E7] pb-3">

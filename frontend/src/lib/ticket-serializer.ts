@@ -19,10 +19,13 @@ export function parsePositiveIntId(raw: string | undefined | null): number | nul
   return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
 
+export type TicketListScope = 'all' | 'assigned' | 'mine';
+
 export interface TicketListParams {
   serviceType: ServiceTrack | null;
   status: TicketStatus | null;
   priority: TicketPriority | null;
+  scope: TicketListScope;
   search: string;
   page: number;
   perPage: number;
@@ -32,8 +35,11 @@ export function parseTicketListParams(params: URLSearchParams): TicketListParams
   const rawService = params.get('service_type');
   const rawStatus = params.get('status');
   const rawPriority = params.get('priority');
+  const rawScope = params.get('scope');
   const rawPage = Number(params.get('page') ?? '1');
   const rawPerPage = Number(params.get('per_page') ?? '25');
+  const scope: TicketListScope =
+    rawScope === 'assigned' || rawScope === 'mine' ? rawScope : 'all';
 
   return {
     serviceType:
@@ -48,6 +54,7 @@ export function parseTicketListParams(params: URLSearchParams): TicketListParams
       rawPriority && VALID_PRIORITIES.has(rawPriority as TicketPriority)
         ? (rawPriority as TicketPriority)
         : null,
+    scope,
     search: (params.get('search') ?? '').trim().slice(0, 120),
     page: Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1,
     perPage:

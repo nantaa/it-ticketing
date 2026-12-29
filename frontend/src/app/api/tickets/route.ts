@@ -33,7 +33,13 @@ export async function GET(request: NextRequest) {
   const db = getDb();
 
   const conditions = [];
-  if (user.role === 'user') conditions.push(eq(tickets.userId, user.id));
+  if (user.role === 'user') {
+    conditions.push(eq(tickets.userId, user.id));
+  } else if (params.scope === 'assigned') {
+    conditions.push(eq(tickets.assignedAgentId, user.id));
+  } else if (params.scope === 'mine') {
+    conditions.push(eq(tickets.userId, user.id));
+  }
   if (params.serviceType) conditions.push(eq(tickets.serviceType, params.serviceType));
   if (params.status) conditions.push(eq(tickets.status, params.status));
   if (params.priority) conditions.push(eq(tickets.priority, params.priority));
