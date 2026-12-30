@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthGuard } from '@/components/layout/auth-guard';
+import { BriefSummaryCard } from '@/components/tickets/brief-summary-card';
 import { ConversationThread } from '@/components/tickets/conversation-thread';
 import { ReplyBox } from '@/components/tickets/reply-box';
 import { PriorityBadge, TicketStatusBadge } from '@/components/ui/badges';
@@ -165,18 +166,27 @@ export default function TicketDetailPage({ params }: Props) {
                     <PriorityBadge priority={ticket.priority} />
                     <TicketStatusBadge status={ticket.status} />
                   </div>
-                  <div className="pt-4 border-t border-[#EFF2F5] text-sm text-[#374151] whitespace-pre-wrap leading-relaxed">
-                    {ticket.description}
+                  <div className="pt-4 border-t border-[#EFF2F5]">
+                    <BriefSummaryCard
+                      title={ticket.title}
+                      description={ticket.description}
+                      attachments={(ticket as Ticket & { attachments?: Array<{ id: number; fieldKey?: string; originalName?: string; blobUrl?: string }> }).attachments ?? []}
+                    />
                   </div>
                 </div>
 
                 <div className="bg-white border border-[#DCE1E7] rounded-lg p-6 space-y-6">
                   <h2 className="text-sm font-semibold text-[#111827]">Percakapan &amp; catatan internal</h2>
-                  {messages.length === 0 ? (
-                    <p className="text-xs text-[#6B7280]">Belum ada balasan.</p>
-                  ) : (
-                    <ConversationThread messages={messages} currentUserId={currentUser?.id ?? 0} />
-                  )}
+                  {(() => {
+                    const threadMessages = messages.filter(
+                      (m, idx) => !(idx === 0 && m.body.trim() === ticket.description.trim())
+                    );
+                    return threadMessages.length === 0 ? (
+                      <p className="text-xs text-[#6B7280]">Belum ada balasan.</p>
+                    ) : (
+                      <ConversationThread messages={threadMessages} currentUserId={currentUser?.id ?? 0} />
+                    );
+                  })()}
                   <div className="pt-4 border-t border-[#EFF2F5]">
                     <ReplyBox ticketId={ticketId} allowInternal onSend={handleSend} />
                   </div>

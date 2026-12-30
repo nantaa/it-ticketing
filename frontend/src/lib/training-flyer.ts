@@ -1,3 +1,5 @@
+import { formatDateListId, formatShortDateId, humanizeDocument, humanizeEquipment } from './brief-labels';
+
 export interface CourseLookupItem {
   name: string;
   jp: number;
@@ -248,7 +250,7 @@ export function processTrainingFlyer(
     '1. Pemohon',
     `- Nama: ${requester.name}`,
     `- Email: ${requester.email}`,
-    `- Flyer dibutuhkan tanggal: ${dueDate ?? '-'}`,
+    `- Flyer dibutuhkan tanggal: ${formatShortDateId(dueDate)}`,
     '',
     '2. Logo & Foto',
     `- Tambahkan logo klien: ${hasClientLogo ? 'Ya' : 'Tidak'}`,
@@ -261,15 +263,15 @@ export function processTrainingFlyer(
     '4. Metode, Jadwal & Lokasi',
     `- Metode: ${method}`,
     method === 'Blended'
-      ? `- Online: ${schedule.online?.join(', ')} | Offline: ${schedule.offline?.join(', ')}`
-      : `- Tanggal: ${schedule.dates?.join(', ')}`,
+      ? `- Online: ${formatDateListId(schedule.online)} | Offline: ${formatDateListId(schedule.offline)}`
+      : `- Tanggal: ${formatDateListId(schedule.dates)}`,
     ...(method !== 'Online' ? [`- Lokasi: ${schedule.location}`] : []),
     '',
     '5. Persyaratan Peserta (teks pada flyer)',
     `- Ijazah minimal: ${diplomaLevel} ${requirements.diploma_major}`.trim(),
     `- Kecuali: ${exclusions.join(', ') || '-'}`,
-    `- Dokumen: ${documents.join(', ') || '-'}`,
-    `- Perlengkapan: ${equipment.join(', ') || '-'}`,
+    `- Dokumen: ${documents.map(humanizeDocument).join(', ') || '-'}`,
+    `- Perlengkapan: ${equipment.map(humanizeEquipment).join(', ') || '-'}`,
     '',
     '6. Fasilitas & Sertifikat',
     `- Fasilitas: ${facilityTexts.join(', ') || '-'}`,
