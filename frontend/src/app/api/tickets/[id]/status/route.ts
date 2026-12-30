@@ -6,6 +6,7 @@ import { ticketLogs, ticketMessages, tickets } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
 import { notifyUser } from '@/lib/notifications';
 import { recomputeQueueInDb } from '@/lib/queue-db';
+import { isValidDeliverableUrl } from '@/lib/ticket-routing';
 import { parsePositiveIntId, serializeTicket } from '@/lib/ticket-serializer';
 
 const statusSchema = z.object({
@@ -19,6 +20,7 @@ const statusSchema = z.object({
     'closed',
   ]),
   note: z.string().max(1000).optional(),
+  deliverable_url: z.string().max(1000).optional(),
 });
 
 export async function POST(
@@ -53,6 +55,16 @@ export async function POST(
   if (parsed.data.status === 'resolved') updates.resolvedAt = now;
   if (parsed.data.status === 'closed') updates.closedAt = now;
   if (parsed.data.status === 'in_progress' && !ticket.startedAt) updates.startedAt = now;
+
+  if (parsed.data.deliverable_url !== undefined) {
+    if (!isValidDeliverableUrl(parsed.data.deliverable_url)) {
+      return NextResponse.json(
+        { message: 'Link hasil harus berupa URL https:// yang valid (misalnya link Google Drive).' },
+        { status: 422 }
+      );
+    }
+    updates.deliverableUrl = parsed.data.deliverable_url.trim() || null;
+  }
 
   const noteText = parsed.data.note?.trim() || null;
 

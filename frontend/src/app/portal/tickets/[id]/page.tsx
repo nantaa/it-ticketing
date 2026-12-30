@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ExternalLink, Loader2 } from 'lucide-react';
 import { PortalShell } from '@/components/layout/portal-shell';
 import { BriefSummaryCard } from '@/components/tickets/brief-summary-card';
 import { ConversationThread } from '@/components/tickets/conversation-thread';
@@ -108,6 +108,18 @@ export default function PortalTicketDetailPage({ params }: Props) {
                   </span>
                 )}
               </div>
+
+              {(ticket as Ticket & { deliverable_url?: string | null }).deliverable_url && (
+                <a
+                  href={(ticket as Ticket & { deliverable_url?: string | null }).deliverable_url!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-sm text-[#065F46] hover:bg-[#D1FAE5] transition-colors"
+                >
+                  <span className="font-semibold">Buka Hasil Desain di Google Drive</span>
+                  <ExternalLink className="w-4 h-4 flex-shrink-0" />
+                </a>
+              )}
 
               <div className="pt-4 border-t border-[#EFF2F5]">
                 <BriefSummaryCard

@@ -84,6 +84,7 @@ export interface RawTicketRow {
   userId: number;
   assignedAgentId: number | null;
   departmentId: number | null;
+  deliverableUrl?: string | null;
   resolvedAt: Date | string | null;
   closedAt: Date | string | null;
   createdAt: Date | string;
@@ -123,6 +124,7 @@ export function serializeTicket(row: RawTicketRow) {
     assigned_agent_id: row.assignedAgentId,
     assigned_agent: row.assignedAgent ?? null,
     department_id: row.departmentId,
+    deliverable_url: row.deliverableUrl ?? null,
     messages_count: row.messagesCount ?? 0,
     resolved_at: toIso(row.resolvedAt),
     closed_at: toIso(row.closedAt),

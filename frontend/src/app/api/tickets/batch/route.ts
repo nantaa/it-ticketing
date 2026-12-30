@@ -11,11 +11,13 @@ import {
   ticketMessages,
   tickets,
   trainingCourses,
+  users,
 } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
-import { notifyStaff } from '@/lib/notifications';
+import { notifyStaff, notifyUser } from '@/lib/notifications';
 import { derivePriorityFromDepartment } from '@/lib/queue';
 import { recomputeQueueInDb } from '@/lib/queue-db';
+import { getDefaultAssigneeEmail } from '@/lib/ticket-routing';
 import { processTrainingFlyer } from '@/lib/training-flyer';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -178,6 +180,11 @@ export async function POST(request: Request) {
 
   const createdIds: number[] = [];
   const allWarnings: string[] = [];
+  const [defaultAssignee] = await db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(eq(users.email, getDefaultAssigneeEmail('dkv')))
+    .limit(1);
 
   for (let i = 0; i < processedMonths.length; i += 1) {
     const { monthKey, result } = processedMonths[i];
@@ -200,6 +207,7 @@ export async function POST(request: Request) {
         scheduleMonth: monthKey,
         source: 'web',
         userId: user.id,
+        assignedAgentId: defaultAssignee?.id ?? null,
         departmentId: user.departmentId,
       })
       .returning();
@@ -250,15 +258,25 @@ export async function POST(request: Request) {
   const queueItems = await recomputeQueueInDb('dkv');
   const createdTickets = queueItems.filter((item) => createdIds.includes(item.id));
 
-  await notifyStaff(
-    {
+  if (defaultAssignee && defaultAssignee.id !== user.id) {
+    await notifyUser({
+      userId: defaultAssignee.id,
       ticketId: createdIds[0] ?? null,
       title: `Batch flyer (${createdTickets.length} bulan)`,
-      body: `${user.name} mengirim ${createdTickets.length} tiket jadwal pelatihan.`,
-      type: 'ticket_created',
-    },
-    user.id
-  );
+      body: `${user.name} mengirim ${createdTickets.length} tiket jadwal pelatihan untuk Anda.`,
+      type: 'assigned',
+    });
+  } else {
+    await notifyStaff(
+      {
+        ticketId: createdIds[0] ?? null,
+        title: `Batch flyer (${createdTickets.length} bulan)`,
+        body: `${user.name} mengirim ${createdTickets.length} tiket jadwal pelatihan.`,
+        type: 'ticket_created',
+      },
+      user.id
+    );
+  }
 
   return NextResponse.json(
     {

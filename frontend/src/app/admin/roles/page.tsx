@@ -34,7 +34,7 @@ export default function AdminRolesPage() {
                 <tr>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-[#4B5563]">Hak akses</th>
                   <th className="text-center px-4 py-3 text-xs font-semibold text-[#4B5563] w-24">User</th>
-                  <th className="text-center px-4 py-3 text-xs font-semibold text-[#4B5563] w-24">Agent</th>
+                  <th className="text-center px-4 py-3 text-xs font-semibold text-[#4B5563] w-36">Penanggung Jawab</th>
                   <th className="text-center px-4 py-3 text-xs font-semibold text-[#4B5563] w-24">Admin</th>
                 </tr>
               </thead>

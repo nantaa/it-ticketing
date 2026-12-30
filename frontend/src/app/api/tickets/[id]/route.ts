@@ -108,6 +108,7 @@ export async function GET(
     assigned_agent: agent,
     department_id: ticket.departmentId,
     department,
+    deliverable_url: ticket.deliverableUrl ?? null,
     brief: brief ?? null,
     attachments,
     logs,

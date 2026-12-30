@@ -116,6 +116,7 @@ export const tickets = pgTable('tickets', {
     .references(() => users.id, { onDelete: 'cascade' }),
   assignedAgentId: integer('assigned_agent_id').references(() => users.id, { onDelete: 'set null' }),
   departmentId: integer('department_id').references(() => departments.id, { onDelete: 'set null' }),
+  deliverableUrl: text('deliverable_url'),
   resolvedAt: timestamp('resolved_at'),
   closedAt: timestamp('closed_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),

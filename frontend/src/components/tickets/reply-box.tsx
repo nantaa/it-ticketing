@@ -84,7 +84,7 @@ export function ReplyBox({ ticketId: _ticketId, allowInternal = true, onSend }: 
           }}
           placeholder={
             isInternal
-              ? 'Tulis catatan internal (hanya terlihat oleh agent/admin)...'
+              ? 'Tulis catatan internal (hanya terlihat oleh Penanggung Jawab / Admin)...'
               : 'Tulis balasan...'
           }
           rows={4}
@@ -92,7 +92,7 @@ export function ReplyBox({ ticketId: _ticketId, allowInternal = true, onSend }: 
         />
         <div className="flex items-center justify-between px-4 pb-3 pt-2 border-t border-[#EFF2F5]">
           <span className={cn('text-[11px]', isInternal ? 'text-[#92400E]' : 'text-[#6B7280]')}>
-            {isInternal ? 'Hanya agent/admin yang dapat melihat catatan ini' : 'Ctrl+Enter untuk mengirim'}
+            {isInternal ? 'Hanya Penanggung Jawab / Admin yang dapat melihat catatan ini' : 'Ctrl+Enter untuk mengirim'}
           </span>
           <button
             type="submit"

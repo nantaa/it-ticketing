@@ -16,9 +16,10 @@ import {
 } from '@/db/schema';
 import { getCurrentUser } from '@/lib/auth';
 import { buildBriefSummary, validateBriefSchema, type BriefSchema } from '@/lib/brief-validator';
-import { notifyStaff } from '@/lib/notifications';
+import { notifyStaff, notifyUser } from '@/lib/notifications';
 import { derivePriorityFromDepartment, type ServiceTrack } from '@/lib/queue';
 import { recomputeQueueInDb } from '@/lib/queue-db';
+import { getDefaultAssigneeEmail } from '@/lib/ticket-routing';
 import { parseTicketListParams, serializeTicket } from '@/lib/ticket-serializer';
 import { processTrainingFlyer } from '@/lib/training-flyer';
 
@@ -275,6 +276,14 @@ export async function POST(request: Request) {
   const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
   const ticketNumber = `DLT-${Date.now().toString().slice(-6)}-${suffix}`;
 
+  // Auto-assign to default representative ("Penanggung Jawab") for this track
+  const defaultEmail = getDefaultAssigneeEmail(serviceType);
+  const [defaultAssignee] = await db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(eq(users.email, defaultEmail))
+    .limit(1);
+
   const [created] = await db
     .insert(tickets)
     .values({
@@ -290,6 +299,7 @@ export async function POST(request: Request) {
       briefVersion: templateRow?.version ?? null,
       source: 'web',
       userId: user.id,
+      assignedAgentId: defaultAssignee?.id ?? null,
       departmentId: user.departmentId,
     })
     .returning();
@@ -299,7 +309,7 @@ export async function POST(request: Request) {
     actorId: user.id,
     action: 'created',
     toValue: 'open',
-    note: `Priority auto-set to ${priority} from department ${user.departmentName ?? 'default'}`,
+    note: `Prioritas otomatis: ${priority}. Penanggung Jawab: ${defaultAssignee?.name ?? 'Belum ditugaskan'}`,
   });
 
   await db.insert(ticketMessages).values({
@@ -345,15 +355,25 @@ export async function POST(request: Request) {
   await recomputeQueueInDb(serviceType);
   const [fresh] = await db.select().from(tickets).where(eq(tickets.id, created.id)).limit(1);
 
-  await notifyStaff(
-    {
+  if (defaultAssignee && defaultAssignee.id !== user.id) {
+    await notifyUser({
+      userId: defaultAssignee.id,
       ticketId: fresh.id,
-      title: `Tiket baru ${fresh.ticketNumber}`,
+      title: `Tiket baru ditugaskan: ${fresh.ticketNumber}`,
       body: `${user.name} mengajukan: ${fresh.title}`,
-      type: 'ticket_created',
-    },
-    user.id
-  );
+      type: 'assigned',
+    });
+  } else {
+    await notifyStaff(
+      {
+        ticketId: fresh.id,
+        title: `Tiket baru ${fresh.ticketNumber}`,
+        body: `${user.name} mengajukan: ${fresh.title}`,
+        type: 'ticket_created',
+      },
+      user.id
+    );
+  }
 
   return NextResponse.json(
     {

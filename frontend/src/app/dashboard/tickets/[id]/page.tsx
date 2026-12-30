@@ -2,7 +2,7 @@
 
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { AuthGuard } from '@/components/layout/auth-guard';
 import { BriefSummaryCard } from '@/components/tickets/brief-summary-card';
@@ -45,6 +45,7 @@ export default function TicketDetailPage({ params }: Props) {
 
   const [status, setStatus] = useState<TicketStatus>('open');
   const [statusNote, setStatusNote] = useState('');
+  const [deliverableUrl, setDeliverableUrl] = useState('');
   const [priority, setPriority] = useState<TicketPriority>('medium');
   const [overrideReason, setOverrideReason] = useState('');
   const [agentId, setAgentId] = useState('');
@@ -60,6 +61,7 @@ export default function TicketDetailPage({ params }: Props) {
       setMessages(msgData.data ?? []);
       setAgents(agentsData.data ?? []);
       setStatus(ticketData.status);
+      setDeliverableUrl((ticketData as Ticket & { deliverable_url?: string | null }).deliverable_url ?? '');
       setPriority(ticketData.priority);
       setAgentId(String(ticketData.assigned_agent_id ?? ''));
     } catch (e: unknown) {
@@ -85,7 +87,9 @@ export default function TicketDetailPage({ params }: Props) {
     setSaving(true);
     try {
       const trimmedNote = statusNote.trim();
-      if (status !== ticket.status || trimmedNote) {
+      const trimmedUrl = deliverableUrl.trim();
+      const prevUrl = ((ticket as Ticket & { deliverable_url?: string | null }).deliverable_url ?? '').trim();
+      if (status !== ticket.status || trimmedNote || trimmedUrl !== prevUrl) {
         const sRes = await fetch(`/api/tickets/${ticketId}/status`, {
           method: 'POST',
           credentials: 'include',
@@ -93,6 +97,7 @@ export default function TicketDetailPage({ params }: Props) {
           body: JSON.stringify({
             status,
             ...(trimmedNote ? { note: trimmedNote } : {}),
+            ...(trimmedUrl !== prevUrl ? { deliverable_url: trimmedUrl } : {}),
           }),
         });
         const sBody = await sRes.json().catch(() => ({}));
@@ -166,6 +171,17 @@ export default function TicketDetailPage({ params }: Props) {
                     <PriorityBadge priority={ticket.priority} />
                     <TicketStatusBadge status={ticket.status} />
                   </div>
+                  {(ticket as Ticket & { deliverable_url?: string | null }).deliverable_url && (
+                    <a
+                      href={(ticket as Ticket & { deliverable_url?: string | null }).deliverable_url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-sm text-[#065F46] hover:bg-[#D1FAE5] transition-colors"
+                    >
+                      <span className="font-semibold">Hasil Desain / Deliverable (Google Drive)</span>
+                      <ExternalLink className="w-4 h-4 flex-shrink-0" />
+                    </a>
+                  )}
                   <div className="pt-4 border-t border-[#EFF2F5]">
                     <BriefSummaryCard
                       title={ticket.title}
@@ -271,7 +287,20 @@ export default function TicketDetailPage({ params }: Props) {
                   )}
 
                   <div>
-                    <label className="block text-xs text-[#4B5563] mb-1">Penanggung jawab (Agent)</label>
+                    <label className="block text-xs text-[#4B5563] mb-1">
+                      Link hasil Google Drive {ticket.service_type === 'dkv' ? '(DKV deliverable)' : '(opsional)'}
+                    </label>
+                    <input
+                      type="url"
+                      value={deliverableUrl}
+                      onChange={(e) => setDeliverableUrl(e.target.value)}
+                      placeholder="https://drive.google.com/..."
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-[#4B5563] mb-1">Penanggung Jawab</label>
                     <select value={agentId} onChange={(e) => setAgentId(e.target.value)} className={inputClass}>
                       <option value="">Belum ditugaskan</option>
                       {agents.map((a) => (

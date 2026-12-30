@@ -28,7 +28,7 @@ interface DepartmentOption {
 
 const ROLE_LABEL: Record<string, string> = {
   admin: 'Admin',
-  agent: 'Agent',
+  agent: 'Penanggung Jawab',
   user: 'User',
 };
 
@@ -342,7 +342,7 @@ export default function AdminUsersPage() {
                   <label className="block text-xs text-[#4B5563] mb-1">Peran</label>
                   <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as 'user' | 'agent' | 'admin' })} className={inputClass}>
                     <option value="user">User</option>
-                    <option value="agent">Agent</option>
+                    <option value="agent">Penanggung Jawab</option>
                     <option value="admin">Admin</option>
                   </select>
                 </div>
