@@ -249,10 +249,10 @@ export function processTrainingFlyer(
 
   const docTexts = documents.map((key) => {
     if (key === 'photo' && requirements.photo_background) {
-      return `Pas foto (background ${requirements.photo_background})`;
+      return `Pasfoto (Background ${requirements.photo_background})`;
     }
     if (key === 'work_letter' && requirements.min_2_years) {
-      return 'Surat keterangan kerja (min. 2 tahun pengalaman)';
+      return 'Surat keterangan kerja (Minimal 2 tahun)';
     }
     return humanizeDocument(key);
   });

@@ -99,8 +99,8 @@ function parseDescriptionToBrief(
   const photoBackground = briefAnswers?.requirements?.photo_background;
   const min2Years = briefAnswers?.requirements?.min_2_years;
   const documents = rawDocs.map((d) => {
-    if (d === 'photo' && photoBackground) return `Pas foto (background ${photoBackground})`;
-    if (d === 'work_letter' && min2Years) return 'Surat keterangan kerja (min. 2 tahun pengalaman)';
+    if (d === 'photo' && photoBackground) return `Pasfoto (Background ${photoBackground})`;
+    if (d === 'work_letter' && min2Years) return 'Surat keterangan kerja (Minimal 2 tahun)';
     return humanizeDocument(d);
   });
 
@@ -156,29 +156,29 @@ function buildCopywritingBlock(b: ParsedBrief): string {
   if (b.location) lines.push(`• Lokasi: ${b.location}`);
   lines.push('');
 
-  lines.push('PERSYARATAN PESERTA:');
+  lines.push('Persyaratan peserta');
   if (b.diploma) {
-    const excl = b.exclusions && b.exclusions !== '-' ? ` (kecuali ${b.exclusions})` : '';
-    lines.push(`• Minimal ijazah ${b.diploma}${excl}`);
+    const excl = b.exclusions && b.exclusions !== '-' ? ` (Kecuali ${b.exclusions})` : '';
+    lines.push(`- Ijazah minimal: ${b.diploma}${excl}`);
   }
-  for (const doc of b.documents) lines.push(`• ${doc}`);
-  for (const eq of b.equipment) lines.push(`• Membawa ${eq}`);
+  for (const doc of b.documents) lines.push(`- ${doc}`);
+  for (const eq of b.equipment) lines.push(`- ${eq}`);
   lines.push('');
 
   if (b.facilities.length > 0) {
-    lines.push('FASILITAS:');
-    for (const f of b.facilities) lines.push(`• ${f}`);
+    lines.push('Fasilitas');
+    for (const f of b.facilities) lines.push(`- ${f}`);
     lines.push('');
   }
 
   if (b.certificates.length > 0) {
-    lines.push('SERTIFIKAT:');
-    for (const c of b.certificates) lines.push(`• ${c}`);
+    lines.push('Sertifikat');
+    for (const c of b.certificates) lines.push(`- ${c}`);
     lines.push('');
   }
 
   if (b.cp && b.cp !== 'Dikosongkan') {
-    lines.push(`INFO & PENDAFTARAN:\n• ${b.cp}`);
+    lines.push(`CP di flyer: ${b.cp}`);
   }
 
   return lines.join('\n').trim();

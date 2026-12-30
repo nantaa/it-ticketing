@@ -1,16 +1,16 @@
 export const DOCUMENT_LABELS: Record<string, string> = {
-  ktp: 'KTP',
-  photo: 'Pas foto',
+  ktp: 'Scan KTP',
+  photo: 'Pasfoto',
   work_letter: 'Surat keterangan kerja',
-  statement: 'Surat pernyataan',
-  cv: 'CV',
+  statement: 'Surat pernyataan kesediaan (bermaterai)',
+  cv: 'Curriculum vitae',
   health: 'Surat keterangan sehat',
 };
 
 export const EQUIPMENT_LABELS: Record<string, string> = {
   safety_shoes: 'Safety shoes',
   safety_helmet: 'Safety helmet',
-  phone: 'HP untuk absensi',
+  phone: 'Handphone untuk absensi',
   laptop: 'Laptop',
 };
 
@@ -44,4 +44,3 @@ export function formatDateListId(dates?: string[] | null): string {
   if (!dates || dates.length === 0) return '-';
   return dates.map((d) => formatShortDateId(d)).join(', ');
 }
-
