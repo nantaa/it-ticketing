@@ -144,10 +144,10 @@ function buildCopywritingBlock(b: ParsedBrief): string {
   lines.push('');
 
   if (b.onlineDates.length > 0 && b.offlineDates.length > 0) {
-    lines.push(`Online : ${b.onlineDates.map(formatShortDateId).join(', ')}`);
-    lines.push(`Offline : ${b.offlineDates.map(formatShortDateId).join(', ')}`);
+    lines.push(`Online : ${b.onlineDates.map(formatShortDateId).join(', ')} (${b.onlineDates.length} Hari)`);
+    lines.push(`Offline : ${b.offlineDates.map(formatShortDateId).join(', ')} (${b.offlineDates.length} Hari)`);
   } else if (b.singleDates.length > 0) {
-    lines.push(b.singleDates.map(formatShortDateId).join(', '));
+    lines.push(`${b.singleDates.map(formatShortDateId).join(', ')} (${b.singleDates.length} Hari)`);
   }
   lines.push(`Waktu Pelatihan : ${b.jp ?? '-'} JP (${b.days ?? '-'} Hari)`);
   if (b.method) lines.push(`Metode : ${b.method}`);
