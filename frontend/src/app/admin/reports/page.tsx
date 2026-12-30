@@ -31,7 +31,7 @@ export default function AdminReportsPage() {
         <div className="space-y-6 slide-in">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Laporan &amp; Ringkasan</h2>
-            <p className="text-sm text-slate-500 mt-0.5">Data langsung dari database Neon (tanpa data dummy)</p>
+            <p className="text-sm text-slate-500 mt-0.5">Ringkasan kinerja layanan dan kepatuhan SLA secara langsung</p>
           </div>
 
           {error && (
@@ -48,14 +48,14 @@ export default function AdminReportsPage() {
             <>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: 'Total Tiket', value: stats.total_tickets, icon: BarChart3, color: 'text-sky-600' },
-                  { label: 'Terbuka / Antrean', value: stats.open_tickets, icon: Clock, color: 'text-amber-600' },
-                  { label: 'Selesai Hari Ini', value: stats.resolved_today, icon: CheckCircle2, color: 'text-emerald-600' },
-                  { label: 'Pelanggaran SLA', value: stats.sla_breaches, icon: AlertTriangle, color: 'text-red-600' },
+                  { label: 'Total Tiket', value: stats.total_tickets, icon: BarChart3, color: 'text-sky-700' },
+                  { label: 'Terbuka / Antrean', value: stats.open_tickets, icon: Clock, color: 'text-amber-700' },
+                  { label: 'Rata-rata Selesai', value: `${stats.avg_resolution_hours}j`, icon: CheckCircle2, color: 'text-emerald-700' },
+                  { label: 'Pelanggaran SLA', value: stats.sla_breaches, icon: AlertTriangle, color: 'text-red-700' },
                 ].map((card) => (
-                  <div key={card.label} className="stat-card p-5">
+                  <div key={card.label} className="stat-card p-5 shadow-sm">
                     <card.icon className={`w-5 h-5 ${card.color} mb-3`} />
-                    <p className="text-2xl font-bold text-slate-900">{card.value}</p>
+                    <p className="text-2xl font-bold text-slate-900 tabular">{card.value}</p>
                     <p className="text-xs text-slate-500 mt-0.5">{card.label}</p>
                   </div>
                 ))}

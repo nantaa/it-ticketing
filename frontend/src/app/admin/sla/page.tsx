@@ -49,7 +49,7 @@ export default function AdminSlaPage() {
         <div className="space-y-5 slide-in max-w-3xl">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Aturan SLA</h2>
-            <p className="text-sm text-slate-500 mt-0.5">Target waktu respon dan penyelesaian langsung dari database Neon</p>
+            <p className="text-sm text-slate-500 mt-0.5">Target waktu respon pertama dan penyelesaian per tingkat prioritas</p>
           </div>
 
           {error && (

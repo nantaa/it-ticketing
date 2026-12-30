@@ -59,24 +59,35 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     (pathname.includes('/tickets/') ? 'Detail tiket' : 'Portal layanan');
 
   const navContent = (isDrawer: boolean) => (
-    <>
-      <div className="h-14 flex items-center justify-between px-4 border-b border-[#DCE1E7]">
+    <div className="flex flex-col h-full relative overflow-hidden">
+      <svg
+        viewBox="0 0 240 240"
+        fill="none"
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -right-12 -bottom-10 w-52 h-52 opacity-15"
+      >
+        <path d="M120 12L228 200H12L120 12Z" stroke="#93C5FD" strokeWidth="1.5" />
+        <path d="M120 56L196 184H44L120 56Z" stroke="#FFFFFF" strokeWidth="1.2" />
+        <circle cx="120" cy="12" r="5" fill="#F59E0B" />
+      </svg>
+
+      <div className="h-14 flex items-center justify-between px-4 border-b border-white/10 relative z-10">
         <Link href="/portal" className="overflow-hidden">
-          <DeltaLogo compact={!isDrawer && sidebarCollapsed} />
+          <DeltaLogo inverted compact={!isDrawer && sidebarCollapsed} />
         </Link>
         {isDrawer && (
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Tutup menu"
-            className="p-1.5 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-[#F6F7F9]"
+            className="p-1.5 rounded-md text-white/70 hover:text-white hover:bg-white/10"
           >
             <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      <nav className="flex-1 px-2.5 py-4 space-y-1 overflow-y-auto" aria-label="Menu Portal">
+      <nav className="flex-1 px-2.5 py-4 space-y-1 overflow-y-auto relative z-10" aria-label="Menu Portal">
         {NAV_ITEMS.map(({ href, label, icon: Icon, exact, badge }) => {
           const active = exact ? pathname === href : pathname.startsWith(href);
           return (
@@ -85,20 +96,20 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               href={href}
               className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
                 active
-                  ? 'bg-[#EAF1F8] text-[#0F3D6E]'
-                  : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F6F7F9]'
+                  ? 'bg-white/15 text-white border-l-[3px] border-[#F59E0B] pl-[9px]'
+                  : 'text-white/75 hover:text-white hover:bg-white/10'
               }`}
             >
               <span className="flex items-center gap-3 min-w-0">
                 <Icon
                   className={`w-4 h-4 flex-shrink-0 ${
-                    active ? 'text-[#0F3D6E]' : 'text-[#6B7280]'
+                    active ? 'text-[#FCD34D]' : 'text-white/65'
                   }`}
                 />
                 {(isDrawer || !sidebarCollapsed) && <span className="truncate">{label}</span>}
               </span>
               {badge && unreadCount > 0 && (isDrawer || !sidebarCollapsed) && (
-                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#B91C1C] text-white text-[10px] font-semibold flex items-center justify-center tabular">
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#F59E0B] text-[#0B2E54] text-[10px] font-bold flex items-center justify-center tabular">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -108,24 +119,24 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       {user && (
-        <div className="border-t border-[#DCE1E7] px-3 py-3 flex items-center gap-2.5">
-          <AvatarInitials name={user.name} size="sm" />
+        <div className="border-t border-white/10 px-3 py-3 flex items-center gap-2.5 relative z-10">
+          <AvatarInitials name={user.name} size="sm" tone="neutral" />
           {(isDrawer || !sidebarCollapsed) && (
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-[#111827] truncate">{user.name}</p>
-              <p className="text-[11px] text-[#6B7280] truncate">{user.email}</p>
+              <p className="text-xs font-semibold text-white truncate">{user.name}</p>
+              <p className="text-[11px] text-white/60 truncate">{user.email}</p>
             </div>
           )}
         </div>
       )}
-    </>
+    </div>
   );
 
   return (
     <div className="flex h-screen bg-[#EDF2F7] text-[#111827] overflow-hidden">
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden lg:flex relative flex-col h-full bg-white border-r border-[#DCE1E7] transition-[width] duration-200 ${
+        className={`hidden lg:flex relative flex-col h-full sidebar-motif border-r border-[#0A294B] transition-[width] duration-200 ${
           sidebarCollapsed ? 'w-16' : 'w-60'
         }`}
       >
@@ -135,8 +146,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Slide-Over Hamburger Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 flex flex-col w-72 max-w-[82vw] h-full bg-white border-r border-[#DCE1E7] shadow-xl">
+          <div className="fixed inset-0 bg-black/45" onClick={() => setMobileOpen(false)} />
+          <aside className="relative z-10 flex flex-col w-72 max-w-[82vw] h-full sidebar-motif shadow-2xl">
             {navContent(true)}
           </aside>
         </div>
@@ -144,7 +155,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-        <header className="h-14 flex items-center justify-between px-4 sm:px-6 border-b border-[#DCE1E7] bg-white sticky top-0 z-30">
+        <header className="h-14 flex items-center justify-between px-4 sm:px-6 border-b border-[#DCE1E7] navbar-motif sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"

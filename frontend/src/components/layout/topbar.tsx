@@ -39,7 +39,7 @@ export function Topbar() {
   };
 
   return (
-    <header className="h-14 flex items-center justify-between px-4 sm:px-6 border-b border-[#DCE1E7] bg-white sticky top-0 z-30">
+    <header className="h-14 flex items-center justify-between px-4 sm:px-6 border-b border-[#DCE1E7] navbar-motif sticky top-0 z-30">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
