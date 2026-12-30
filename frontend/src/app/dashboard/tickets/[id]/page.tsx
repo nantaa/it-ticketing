@@ -171,6 +171,7 @@ export default function TicketDetailPage({ params }: Props) {
                       title={ticket.title}
                       description={ticket.description}
                       attachments={(ticket as Ticket & { attachments?: Array<{ id: number; fieldKey?: string; originalName?: string; blobUrl?: string }> }).attachments ?? []}
+                      briefAnswers={(ticket as Ticket & { brief?: { answersJson?: Record<string, unknown> } | null }).brief?.answersJson ?? null}
                     />
                   </div>
                 </div>

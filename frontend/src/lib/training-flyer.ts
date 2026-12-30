@@ -4,6 +4,7 @@ export interface CourseLookupItem {
   name: string;
   jp: number;
   days: number;
+  certificationBody?: string;
 }
 
 export interface FlyerResultSuccess {
@@ -14,7 +15,7 @@ export interface FlyerResultSuccess {
   summaryText: string;
   answersJson: {
     requester: { name: string; email: string; due_date: string | null };
-    training: { type: string; jp: number; days: number };
+    training: { type: string; jp: number; days: number; certification_body?: string };
     schedule: {
       method: 'Classical' | 'Online' | 'Blended';
       dates?: string[];
@@ -246,6 +247,19 @@ export function processTrainingFlyer(
   );
   const certTexts = certificates.map((key) => CERTIFICATE_LABELS[key]);
 
+  const docTexts = documents.map((key) => {
+    if (key === 'photo' && requirements.photo_background) {
+      return `Pas foto (background ${requirements.photo_background})`;
+    }
+    if (key === 'work_letter' && requirements.min_2_years) {
+      return 'Surat keterangan kerja (min. 2 tahun pengalaman)';
+    }
+    return humanizeDocument(key);
+  });
+
+  const matchedCourse = courseLookup.find((c) => c.name === trainingType);
+  const certBody = matchedCourse?.certificationBody ?? undefined;
+
   const summaryLines = [
     '1. Pemohon',
     `- Nama: ${requester.name}`,
@@ -257,6 +271,7 @@ export function processTrainingFlyer(
     '',
     '3. Pelatihan',
     `- Jenis: ${trainingName}`,
+    ...(certBody ? [`- Sertifikasi: ${certBody}`] : []),
     `- JP: ${jp}`,
     `- Jumlah hari: ${days}`,
     '',
@@ -270,7 +285,7 @@ export function processTrainingFlyer(
     '5. Persyaratan Peserta (teks pada flyer)',
     `- Ijazah minimal: ${diplomaLevel} ${requirements.diploma_major}`.trim(),
     `- Kecuali: ${exclusions.join(', ') || '-'}`,
-    `- Dokumen: ${documents.map(humanizeDocument).join(', ') || '-'}`,
+    `- Dokumen: ${docTexts.join(', ') || '-'}`,
     `- Perlengkapan: ${equipment.map(humanizeEquipment).join(', ') || '-'}`,
     '',
     '6. Fasilitas & Sertifikat',
@@ -290,7 +305,12 @@ export function processTrainingFlyer(
     summaryText: summaryLines.join('\n'),
     answersJson: {
       requester: { name: requester.name, email: requester.email, due_date: dueDate },
-      training: { type: trainingName, jp: Number(jp), days: Number(days) },
+      training: {
+        type: trainingName,
+        jp: Number(jp),
+        days: Number(days),
+        ...(certBody ? { certification_body: certBody } : {}),
+      },
       schedule,
       requirements,
       facilities,

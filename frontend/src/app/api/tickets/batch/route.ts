@@ -105,7 +105,12 @@ export async function POST(request: Request) {
   }
 
   const courses = await db
-    .select({ name: trainingCourses.name, jp: trainingCourses.jp, days: trainingCourses.days })
+    .select({
+      name: trainingCourses.name,
+      jp: trainingCourses.jp,
+      days: trainingCourses.days,
+      certificationBody: trainingCourses.certificationBody,
+    })
     .from(trainingCourses)
     .where(eq(trainingCourses.isActive, true));
 

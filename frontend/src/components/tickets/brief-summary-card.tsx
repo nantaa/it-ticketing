@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import {
+  Award,
   CalendarDays,
   Check,
   Copy,
   ExternalLink,
   FileImage,
+  FileText,
   GraduationCap,
   MapPin,
   Phone,
@@ -28,9 +30,18 @@ interface BriefAttachment {
   blob_url?: string;
 }
 
+interface BriefAnswersShape {
+  training?: { certification_body?: string };
+  requirements?: {
+    photo_background?: string;
+    min_2_years?: boolean;
+  };
+}
+
 interface ParsedBrief {
   title: string;
   training?: string;
+  certificationBody?: string;
   jp?: string;
   days?: string;
   dueDate?: string;
@@ -42,6 +53,8 @@ interface ParsedBrief {
   location?: string;
   diploma?: string;
   exclusions?: string;
+  photoBackground?: string;
+  min2Years?: boolean;
   documents: string[];
   equipment: string[];
   facilities: string[];
@@ -60,10 +73,14 @@ function splitList(raw: string): string[] {
 }
 
 /**
- * Parses either structured brief answers or the legacy numbered summaryText
+ * Parses either structured brief answers or legacy numbered summaryText
  * into clean scannable sections with zero raw snake_case keys.
  */
-function parseDescriptionToBrief(title: string, description: string): ParsedBrief | null {
+function parseDescriptionToBrief(
+  title: string,
+  description: string,
+  briefAnswers?: BriefAnswersShape | null
+): ParsedBrief | null {
   if (!description.includes('3. Pelatihan') && !description.includes('4. Metode')) {
     return null;
   }
@@ -78,9 +95,20 @@ function parseDescriptionToBrief(title: string, description: string): ParsedBrie
   const offlineMatch = description.match(/Offline:\s*([^\n]+)/i);
   const singleDatesMatch = getLineValue('Tanggal');
 
+  const rawDocs = splitList(getLineValue('Dokumen') ?? '');
+  const photoBackground = briefAnswers?.requirements?.photo_background;
+  const min2Years = briefAnswers?.requirements?.min_2_years;
+  const documents = rawDocs.map((d) => {
+    if (d === 'photo' && photoBackground) return `Pas foto (background ${photoBackground})`;
+    if (d === 'work_letter' && min2Years) return 'Surat keterangan kerja (min. 2 tahun pengalaman)';
+    return humanizeDocument(d);
+  });
+
   return {
     title,
     training: getLineValue('Jenis'),
+    certificationBody:
+      getLineValue('Sertifikasi') ?? briefAnswers?.training?.certification_body,
     jp: getLineValue('JP'),
     days: getLineValue('Jumlah hari'),
     dueDate: getLineValue('Flyer dibutuhkan tanggal'),
@@ -92,7 +120,9 @@ function parseDescriptionToBrief(title: string, description: string): ParsedBrie
     location: getLineValue('Lokasi'),
     diploma: getLineValue('Ijazah minimal'),
     exclusions: getLineValue('Kecuali'),
-    documents: splitList(getLineValue('Dokumen') ?? '').map(humanizeDocument),
+    photoBackground,
+    min2Years,
+    documents,
     equipment: splitList(getLineValue('Perlengkapan') ?? '').map(humanizeEquipment),
     facilities: splitList(getLineValue('Fasilitas') ?? ''),
     certificates: splitList(getLineValue('Sertifikat') ?? ''),
@@ -101,39 +131,73 @@ function parseDescriptionToBrief(title: string, description: string): ParsedBrie
   };
 }
 
-function buildCopyText(b: ParsedBrief): string {
-  const lines = [
-    `BRIEF FLYER: ${b.training || b.title}`,
-    b.jp || b.days ? `Durasi: ${b.jp ?? '-'} JP (${b.days ?? '-'} hari)` : '',
-    b.dueDate && b.dueDate !== '-' ? `Target selesai: ${formatShortDateId(b.dueDate)}` : '',
-    b.method ? `Metode: ${b.method}` : '',
-    b.onlineDates.length > 0 ? `Jadwal Online: ${b.onlineDates.map(formatShortDateId).join(', ')}` : '',
-    b.offlineDates.length > 0 ? `Jadwal Offline: ${b.offlineDates.map(formatShortDateId).join(', ')}` : '',
-    b.singleDates.length > 0 ? `Jadwal: ${b.singleDates.map(formatShortDateId).join(', ')}` : '',
-    b.location ? `Lokasi: ${b.location}` : '',
-    b.hasClientLogo ? `Logo klien: ${b.hasClientLogo}` : '',
-    b.diploma ? `Ijazah min.: ${b.diploma}` : '',
-    b.documents.length > 0 ? `Dokumen: ${b.documents.join(', ')}` : '',
-    b.equipment.length > 0 ? `Perlengkapan: ${b.equipment.join(', ')}` : '',
-    b.facilities.length > 0 ? `Fasilitas: ${b.facilities.join(', ')}` : '',
-    b.certificates.length > 0 ? `Sertifikat: ${b.certificates.join(', ')}` : '',
-    b.cp ? `CP di flyer: ${b.cp}` : '',
-    b.extraInfo && b.extraInfo !== '-' ? `Catatan: ${b.extraInfo}` : '',
-  ];
-  return lines.filter(Boolean).join('\n');
+function buildCopywritingBlock(b: ParsedBrief): string {
+  const lines: string[] = [];
+  const headline = [b.training || b.title, b.certificationBody ? `(${b.certificationBody})` : '']
+    .filter(Boolean)
+    .join(' ');
+  lines.push(headline.toUpperCase());
+  if (b.jp || b.days) {
+    lines.push(`Durasi: ${b.jp ?? '-'} JP / ${b.days ?? '-'} Hari`);
+  }
+  lines.push('');
+
+  lines.push('PELAKSANAAN:');
+  if (b.method) lines.push(`• Metode: ${b.method}`);
+  if (b.onlineDates.length > 0) {
+    lines.push(`• Online: ${b.onlineDates.map(formatShortDateId).join(', ')}`);
+  }
+  if (b.offlineDates.length > 0) {
+    lines.push(`• Offline: ${b.offlineDates.map(formatShortDateId).join(', ')}`);
+  }
+  if (b.singleDates.length > 0) {
+    lines.push(`• Tanggal: ${b.singleDates.map(formatShortDateId).join(', ')}`);
+  }
+  if (b.location) lines.push(`• Lokasi: ${b.location}`);
+  lines.push('');
+
+  lines.push('PERSYARATAN PESERTA:');
+  if (b.diploma) {
+    const excl = b.exclusions && b.exclusions !== '-' ? ` (kecuali ${b.exclusions})` : '';
+    lines.push(`• Minimal ijazah ${b.diploma}${excl}`);
+  }
+  for (const doc of b.documents) lines.push(`• ${doc}`);
+  for (const eq of b.equipment) lines.push(`• Membawa ${eq}`);
+  lines.push('');
+
+  if (b.facilities.length > 0) {
+    lines.push('FASILITAS:');
+    for (const f of b.facilities) lines.push(`• ${f}`);
+    lines.push('');
+  }
+
+  if (b.certificates.length > 0) {
+    lines.push('SERTIFIKAT:');
+    for (const c of b.certificates) lines.push(`• ${c}`);
+    lines.push('');
+  }
+
+  if (b.cp && b.cp !== 'Dikosongkan') {
+    lines.push(`INFO & PENDAFTARAN:\n• ${b.cp}`);
+  }
+
+  return lines.join('\n').trim();
 }
 
 export function BriefSummaryCard({
   title,
   description,
   attachments = [],
+  briefAnswers = null,
 }: {
   title: string;
   description: string;
   attachments?: BriefAttachment[];
+  briefAnswers?: BriefAnswersShape | null;
 }) {
-  const [copied, setCopied] = useState(false);
-  const parsed = parseDescriptionToBrief(title, description);
+  const [copiedCopy, setCopiedCopy] = useState(false);
+  const [showCopywriting, setShowCopywriting] = useState(false);
+  const parsed = parseDescriptionToBrief(title, description, briefAnswers);
 
   if (!parsed) {
     return (
@@ -146,11 +210,13 @@ export function BriefSummaryCard({
     );
   }
 
-  const handleCopy = async () => {
+  const copywritingText = buildCopywritingBlock(parsed);
+
+  const handleCopyCopywriting = async () => {
     try {
-      await navigator.clipboard.writeText(buildCopyText(parsed));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(copywritingText);
+      setCopiedCopy(true);
+      setTimeout(() => setCopiedCopy(false), 2000);
     } catch {
       /* ignore clipboard error */
     }
@@ -160,17 +226,23 @@ export function BriefSummaryCard({
     <div className="space-y-5">
       {/* Top Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#0F3D6E]">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0F3D6E]">
           <GraduationCap className="w-4 h-4" />
           <span>Ringkasan Brief Flyer K3</span>
+          {parsed.certificationBody && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0F3D6E] text-white text-[10px] font-bold">
+              <Award className="w-3 h-3" />
+              {parsed.certificationBody}
+            </span>
+          )}
         </div>
         <button
           type="button"
-          onClick={handleCopy}
+          onClick={handleCopyCopywriting}
           className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-[#EAF1F8] hover:bg-[#DCE9F5] text-xs font-semibold text-[#0F3D6E] transition-colors"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-[#047857]" /> : <Copy className="w-3.5 h-3.5" />}
-          {copied ? 'Tersalin!' : 'Salin ringkasan'}
+          {copiedCopy ? <Check className="w-3.5 h-3.5 text-[#047857]" /> : <Copy className="w-3.5 h-3.5" />}
+          {copiedCopy ? 'Tersalin!' : 'Salin copywriting'}
         </button>
       </div>
 
@@ -249,7 +321,7 @@ export function BriefSummaryCard({
         </div>
       )}
 
-      {/* Requirements (humanized labels) */}
+      {/* Requirements (humanized labels + photo background + min_2_years) */}
       <div className="space-y-2.5 pt-3 border-t border-[#EFF2F5]">
         <h3 className="text-xs font-semibold text-[#111827]">
           Teks persyaratan pada flyer
@@ -329,6 +401,23 @@ export function BriefSummaryCard({
         </div>
       )}
 
+      {/* Ready-to-paste Copywriting Preview */}
+      <div className="pt-3 border-t border-[#EFF2F5]">
+        <button
+          type="button"
+          onClick={() => setShowCopywriting((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D6E] hover:underline"
+        >
+          <FileText className="w-3.5 h-3.5" />
+          {showCopywriting ? 'Sembunyikan teks copywriting' : 'Lihat copywriting siap tempel (Canva / Figma)'}
+        </button>
+        {showCopywriting && (
+          <pre className="mt-2.5 p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#1E293B] whitespace-pre-wrap font-sans leading-relaxed">
+            {copywritingText}
+          </pre>
+        )}
+      </div>
+
       <AttachmentStrip attachments={attachments} />
     </div>
   );
@@ -367,4 +456,3 @@ function AttachmentStrip({ attachments }: { attachments: BriefAttachment[] }) {
     </div>
   );
 }
-
