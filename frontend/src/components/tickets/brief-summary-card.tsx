@@ -133,53 +133,119 @@ function parseDescriptionToBrief(
 
 function buildCopywritingBlock(b: ParsedBrief): string {
   const lines: string[] = [];
-  const headline = [b.training || b.title, b.certificationBody ? `(${b.certificationBody})` : '']
-    .filter(Boolean)
-    .join(' ');
-  lines.push(headline.toUpperCase());
-  if (b.jp || b.days) {
-    lines.push(`Durasi: ${b.jp ?? '-'} JP / ${b.days ?? '-'} Hari`);
-  }
+  const certBodyLine =
+    b.certificationBody === 'KEMNAKER'
+      ? 'KEMNAKER RI'
+      : b.certificationBody || '';
+
+  lines.push('Pelatihan & Sertifikasi');
+  if (certBodyLine) lines.push(certBodyLine);
+  lines.push((b.training || b.title).toUpperCase());
   lines.push('');
 
-  lines.push('PELAKSANAAN:');
-  if (b.method) lines.push(`• Metode: ${b.method}`);
-  if (b.onlineDates.length > 0) {
-    lines.push(`• Online: ${b.onlineDates.map(formatShortDateId).join(', ')}`);
+  if (b.onlineDates.length > 0 && b.offlineDates.length > 0) {
+    lines.push(`Online : ${b.onlineDates.map(formatShortDateId).join(', ')}`);
+    lines.push(`Offline : ${b.offlineDates.map(formatShortDateId).join(', ')}`);
+  } else if (b.singleDates.length > 0) {
+    lines.push(b.singleDates.map(formatShortDateId).join(', '));
   }
-  if (b.offlineDates.length > 0) {
-    lines.push(`• Offline: ${b.offlineDates.map(formatShortDateId).join(', ')}`);
-  }
-  if (b.singleDates.length > 0) {
-    lines.push(`• Tanggal: ${b.singleDates.map(formatShortDateId).join(', ')}`);
-  }
-  if (b.location) lines.push(`• Lokasi: ${b.location}`);
+  lines.push(`Waktu Pelatihan : ${b.jp ?? '-'} JP (${b.days ?? '-'} Hari)`);
+  if (b.method) lines.push(`Metode : ${b.method}`);
+  if (b.location && b.method !== 'Online') lines.push(`Lokasi : ${b.location}`);
   lines.push('');
 
-  lines.push('Persyaratan peserta');
+  // Persyaratan Peserta : (exact Delta Indonesia flyer wording)
+  lines.push('Persyaratan Peserta :');
   if (b.diploma) {
     const excl = b.exclusions && b.exclusions !== '-' ? ` (Kecuali ${b.exclusions})` : '';
-    lines.push(`- Ijazah minimal: ${b.diploma}${excl}`);
+    lines.push(`• Scan Dokumen Asli Ijazah minimal ${b.diploma}${excl} (PDF)`);
   }
-  for (const doc of b.documents) lines.push(`- ${doc}`);
-  for (const eq of b.equipment) lines.push(`- ${eq}`);
+
+  const lowerDocs = b.documents.map((d) => d.toLowerCase());
+  if (lowerDocs.some((d) => d.includes('ktp'))) {
+    lines.push('• Scan Dokumen Asli KTP (PDF)');
+  }
+  if (lowerDocs.some((d) => d.includes('pasfoto') || d.includes('photo'))) {
+    const bg = b.photoBackground || 'Merah';
+    lines.push(`• Pasfoto Background ${bg} (JPG)`);
+  }
+  if (lowerDocs.some((d) => d.includes('keterangan kerja') || d.includes('work_letter'))) {
+    const exp = b.min2Years ? ' minimal 2 tahun' : '';
+    lines.push(`• Scan Dokumen Asli Surat Keterangan Kerja${exp} dengan Stempel dan Kop Perusahaan (PDF)`);
+  }
+  if (lowerDocs.some((d) => d.includes('pernyataan') || d.includes('statement'))) {
+    lines.push(
+      '• Scan Dokumen Asli Surat Pernyataan Kesediaan Peserta Mengikuti Pembinaan sesuai Peraturan dan Sanksi dengan Tanda Tangan diatas Materai (PDF)'
+    );
+  }
+  if (lowerDocs.some((d) => d.includes('curriculum') || d.includes('cv'))) {
+    lines.push('• Curriculum Vitae (PDF)');
+  }
+  if (lowerDocs.some((d) => d.includes('sehat') || d.includes('health'))) {
+    lines.push('• Scan Dokumen Asli Surat Keterangan Sehat (PDF)');
+  }
+
+  const lowerEq = b.equipment.map((e) => e.toLowerCase());
+  const hasShoes = lowerEq.some((e) => e.includes('shoes'));
+  const hasHelmet = lowerEq.some((e) => e.includes('helmet'));
+  if (hasShoes && hasHelmet) {
+    lines.push('• Safety Shoes dan Safety Helmet untuk Praktik');
+  } else if (hasShoes) {
+    lines.push('• Safety Shoes untuk Praktik');
+  } else if (hasHelmet) {
+    lines.push('• Safety Helmet untuk Praktik');
+  }
+
+  const hasPhone = lowerEq.some((e) => e.includes('handphone') || e.includes('phone'));
+  const hasLaptop = lowerEq.some((e) => e.includes('laptop'));
+  if (hasPhone || hasLaptop) {
+    lines.push('• Menyediakan sendiri :');
+    if (hasPhone && hasLaptop) {
+      lines.push('  a. Handphone android untuk absensi');
+      lines.push('  b. Komputer (Laptop/PC)');
+    } else if (hasPhone) {
+      lines.push('  a. Handphone android untuk absensi');
+    } else {
+      lines.push('  a. Komputer (Laptop/PC)');
+    }
+  }
   lines.push('');
 
+  // Fasilitas Pelatihan :
   if (b.facilities.length > 0) {
-    lines.push('Fasilitas');
-    for (const f of b.facilities) lines.push(`- ${f}`);
+    lines.push('Fasilitas Pelatihan :');
+    for (const f of b.facilities) {
+      if (f.toLowerCase().includes('pin ahli k3')) {
+        lines.push('• Pin Ahli K3 Umum (bagi peserta yang lulus)');
+      } else {
+        lines.push(`• ${f}`);
+      }
+    }
     lines.push('');
   }
 
-  if (b.certificates.length > 0) {
-    lines.push('Sertifikat');
-    for (const c of b.certificates) lines.push(`- ${c}`);
+  // Sertifikat blocks (matching flyer pill order)
+  const lowerCerts = b.certificates.map((c) => c.toLowerCase());
+  const officialParts: string[] = [];
+  if (lowerCerts.some((c) => c === 'sertifikat')) officialParts.push('Sertifikat');
+  if (lowerCerts.some((c) => c === 'skp')) officialParts.push('SKP');
+  if (lowerCerts.some((c) => c === 'lisensi')) officialParts.push('Lisensi');
+  if (officialParts.length > 0) {
+    const joined =
+      officialParts.length > 1
+        ? `${officialParts.slice(0, -1).join(', ')} & ${officialParts[officialParts.length - 1]}`
+        : officialParts[0];
+    lines.push(joined);
+    if (certBodyLine) lines.push(certBodyLine);
+    lines.push('');
+  }
+  if (lowerCerts.some((c) => c.includes('e-sertifikat'))) {
+    lines.push('E-Sertifikat');
+    lines.push('Delta Indonesia');
     lines.push('');
   }
 
-  if (b.cp && b.cp !== 'Dikosongkan') {
-    lines.push(`CP di flyer: ${b.cp}`);
-  }
+  lines.push(b.cp && b.cp !== 'Dikosongkan' ? `CP : ${b.cp}` : 'CP :');
 
   return lines.join('\n').trim();
 }
