@@ -49,36 +49,33 @@ export default function LoginPage() {
 
         <div className="relative z-10 max-w-md space-y-8 my-auto">
           <div className="space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#93C5FD]">
-              Delta Group Service Desk
-            </p>
             <h2 className="text-4xl font-bold tracking-tight leading-[1.15]">
               Satu pintu untuk setiap permintaan tim.
             </h2>
-            <p className="text-[15px] text-white/75 leading-relaxed">
+            <p className="text-[15px] text-[#E2E8F0] leading-relaxed text-pretty">
               Pantau urutan antrean secara transparan, kirim brief pelatihan lebih cepat, dan dapatkan kepastian waktu pengerjaan.
             </p>
           </div>
 
-          <div className="divide-y divide-white/15 border-y border-white/15">
+          <div className="divide-y divide-white/20 border-y border-white/20">
             {[
               { code: '01', label: 'IT Support', desc: 'Perangkat, jaringan, akun & sistem internal' },
               { code: '02', label: 'UI / UX', desc: 'Wireframe, prototype & evaluasi antarmuka' },
               { code: '03', label: 'DKV (Design)', desc: 'Flyer K3, Zoom background & banner' },
             ].map((item) => (
               <div key={item.code} className="py-3.5 flex items-baseline gap-4">
-                <span className="text-xs font-semibold text-[#93C5FD] tabular">{item.code}</span>
+                <span className="text-xs font-semibold text-[#FDE68A] tabular">{item.code}</span>
                 <div>
                   <span className="text-sm font-semibold text-white">{item.label}</span>
-                  <span className="text-sm text-white/65 ml-2">{item.desc}</span>
+                  <span className="text-sm text-[#E2E8F0] ml-2">{item.desc}</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center gap-2 text-xs text-white/60">
-          <ShieldCheck className="w-4 h-4 text-[#93C5FD]" />
+        <div className="relative z-10 flex items-center gap-2 text-xs text-[#E2E8F0]">
+          <ShieldCheck className="w-4 h-4 text-[#FDE68A]" />
           <span>Sistem internal karyawan Delta Group</span>
         </div>
       </div>
@@ -94,20 +91,20 @@ export default function LoginPage() {
             <h1 className="text-3xl font-bold tracking-tight text-[#0F172A]">
               Selamat datang
             </h1>
-            <p className="text-sm text-[#475569]">
+            <p className="text-sm text-[#334155] text-pretty">
               Masuk dengan email karyawan Delta Group Anda.
             </p>
           </div>
 
           <form id="login-form" onSubmit={handleLogin} className="space-y-5">
             {error && (
-              <div className="px-3.5 py-2.5 bg-[#FEF2F2] border-l-4 border-[#B91C1C] rounded-r-md text-sm text-[#991B1B]">
+              <div className="px-3.5 py-2.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-lg text-sm text-[#991B1B]">
                 {error}
               </div>
             )}
 
             <div className="space-y-2">
-              <label htmlFor="email" className="block text-xs font-semibold text-[#334155]">
+              <label htmlFor="email" className="block text-xs font-semibold text-[#1E293B]">
                 Email
               </label>
               <input
@@ -117,13 +114,13 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full h-12 px-4 bg-white border border-transparent shadow-sm ring-1 ring-[#DCE1E7] rounded-lg text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0F3D6E] transition-shadow"
+                className="w-full h-12 px-4 bg-white border border-transparent shadow-sm ring-1 ring-[#CBD5E1] rounded-lg text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#0F3D6E] transition-shadow"
                 placeholder="nama@delta.co.id"
               />
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="password" className="block text-xs font-semibold text-[#334155]">
+              <label htmlFor="password" className="block text-xs font-semibold text-[#1E293B]">
                 Kata sandi
               </label>
               <div className="relative">
@@ -134,13 +131,13 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full h-12 px-4 pr-11 bg-white border border-transparent shadow-sm ring-1 ring-[#DCE1E7] rounded-lg text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#0F3D6E] transition-shadow"
+                  className="w-full h-12 px-4 pr-11 bg-white border border-transparent shadow-sm ring-1 ring-[#CBD5E1] rounded-lg text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#0F3D6E] transition-shadow"
                   placeholder="Masukkan kata sandi"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#0F172A]"
                   aria-label="Tampilkan kata sandi"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -164,7 +161,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="text-xs text-[#64748B] pt-2 border-t border-[#E2E8F0]">
+          <p className="text-xs text-[#334155] pt-2 border-t border-[#CBD5E1]">
             Butuh akses akun? Hubungi admin IT Delta Group.
           </p>
         </div>

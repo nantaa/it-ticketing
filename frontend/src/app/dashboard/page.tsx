@@ -139,11 +139,11 @@ export default function DashboardPage() {
                     accent: stats.sla_breaches > 0 ? 'border-t-[#B91C1C]' : 'border-t-[#9CA3AF]',
                     danger: stats.sla_breaches > 0,
                   },
-                ].map(({ label, value, sub, icon: Icon, tone, accent, danger }) => (
+                ].map(({ label, value, sub, icon: Icon, tone, danger }) => (
                   <div
                     key={label}
-                    className={`bg-white border border-t-2 ${accent} rounded-lg p-4 sm:p-5 shadow-sm ${
-                      danger ? 'border-x-[#FCA5A5] border-b-[#FCA5A5]' : 'border-x-[#DCE1E7] border-b-[#DCE1E7]'
+                    className={`bg-white border rounded-xl p-4 sm:p-5 shadow-sm ${
+                      danger ? 'border-[#FCA5A5]' : 'border-[#DCE1E7]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">

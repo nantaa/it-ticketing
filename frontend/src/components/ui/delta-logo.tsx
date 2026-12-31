@@ -7,7 +7,7 @@ export function DeltaLogo({ compact = false, inverted = false }: DeltaLogoProps)
   const accent = inverted ? '#FFFFFF' : '#0F3D6E';
   const secondary = inverted ? '#93C5FD' : '#3B82F6';
   const textColor = inverted ? 'text-white' : 'text-[#0F3D6E]';
-  const subColor = inverted ? 'text-white/70' : 'text-[#6B7280]';
+  const subColor = inverted ? 'text-[#E2E8F0]' : 'text-[#4B5563]';
 
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
@@ -44,7 +44,7 @@ export function DeltaLogo({ compact = false, inverted = false }: DeltaLogoProps)
           <span className={`text-[15px] font-bold tracking-tight ${textColor}`}>
             Delta Ticketing
           </span>
-          <span className={`text-[10px] font-medium mt-0.5 ${subColor}`}>
+          <span className={`text-[11px] font-medium mt-0.5 ${subColor}`}>
             IT · UI/UX · DKV
           </span>
         </span>

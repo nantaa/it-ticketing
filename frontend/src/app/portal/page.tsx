@@ -105,13 +105,13 @@ export default function PortalPage() {
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-3 gap-3 sm:gap-4">
           {[
-            { label: 'Total tiket', value: tickets.length, icon: Ticket, tone: 'bg-[#EAF1F8] text-[#0F3D6E]', accent: 'border-t-[#0F3D6E]' },
-            { label: 'Diproses', value: activeCount, icon: Clock3, tone: 'bg-[#FEF3C7] text-[#B45309]', accent: 'border-t-[#B45309]' },
-            { label: 'Selesai', value: doneCount, icon: CheckCircle2, tone: 'bg-[#ECFDF5] text-[#047857]', accent: 'border-t-[#047857]' },
-          ].map(({ label, value, icon: Icon, tone, accent }) => (
+            { label: 'Total tiket', value: tickets.length, icon: Ticket, tone: 'bg-[#EAF1F8] text-[#0F3D6E]' },
+            { label: 'Diproses', value: activeCount, icon: Clock3, tone: 'bg-[#FEF3C7] text-[#B45309]' },
+            { label: 'Selesai', value: doneCount, icon: CheckCircle2, tone: 'bg-[#ECFDF5] text-[#047857]' },
+          ].map(({ label, value, icon: Icon, tone }) => (
             <div
               key={label}
-              className={`bg-white border border-[#DCE1E7] border-t-2 ${accent} rounded-lg p-3.5 sm:p-4 flex items-center gap-3 shadow-sm`}
+              className="bg-white border border-[#DCE1E7] rounded-xl p-3.5 sm:p-4 flex items-center gap-3 shadow-sm"
             >
               <span className={`w-9 h-9 rounded-lg hidden sm:flex items-center justify-center flex-shrink-0 ${tone}`}>
                 <Icon className="w-4 h-4" />
@@ -179,11 +179,10 @@ export default function PortalPage() {
                 role="tab"
                 aria-selected={filter === tab.key}
                 onClick={() => setFilter(tab.key)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors tabular ${
-                  filter === tab.key
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors tabular ${filter === tab.key
                     ? 'bg-white text-[#0F3D6E] shadow-sm font-semibold'
                     : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
